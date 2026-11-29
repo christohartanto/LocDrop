@@ -1,8 +1,4 @@
-# SHARED (S-3, owner: Vincent). LocDrop on AWS: DynamoDB + Lambda + API Gateway (HTTP API) + web app hosting
-# (S3 + CloudFront, or AWS Amplify Hosting where CloudFront isn't available).
-# Deploy with: npm run deploy   (see docs/DEPLOY.md). Learner Lab: npm run deploy -- --learner-lab (us-east-1).
-# The Lambda code is bundled into .aws-build/<Name>/ by `npm run build:lambdas` first.
-# The local Express server (src/local) and the dev-only naive route are NOT deployed.
+# LocDrop on AWS. Deploy with npm run deploy (docs/DEPLOY.md); code is bundled by npm run build:lambdas.
 
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
@@ -38,11 +34,10 @@ Globals:
     Environment:
       Variables:
         TABLE_NAME: !Ref NotesTable
-        # Login-token secret lives in SSM Parameter Store (created once by the deploy script), never in git.
+        # Created once by the deploy script; never in git.
         JWT_SECRET: "{{resolve:ssm:/locdrop/prod/jwt-secret}}"
 
 Resources:
-  # ---------------------------------------------------------------- data
   NotesTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -64,40 +59,36 @@ Resources:
             - { AttributeName: gsi1pk, KeyType: HASH }
             - { AttributeName: gsi1sk, KeyType: RANGE }
           Projection: { ProjectionType: ALL }
-        - IndexName: GSI2 # author: AUTHOR#<username>
+        - IndexName: GSI2
           KeySchema:
             - { AttributeName: gsi2pk, KeyType: HASH }
             - { AttributeName: gsi2sk, KeyType: RANGE }
           Projection: { ProjectionType: ALL }
       StreamSpecification:
-        StreamViewType: NEW_AND_OLD_IMAGES # feeds NotifyFn (live pop-ups, A-10)
-      TimeToLiveSpecification: # WebSocket connection items expire if $disconnect never arrives
+        StreamViewType: NEW_AND_OLD_IMAGES
+      TimeToLiveSpecification: # connection items expire if $disconnect never arrives
         AttributeName: expiresAt
         Enabled: true
 
-  # ---------------------------------------------------------------- API
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        # "*" is safe here: the login token travels in the Authorization header (read only by our own app
-        # from its own storage), never in cookies, so other sites can't act as a logged-in user.
-        # It also covers the local dev server, phone mode, and whichever host serves the web app.
-        # (Note: SAM silently drops CorsConfiguration if AllowOrigins uses Fn::If, so keep this a plain list.)
+        # "*" is safe: the token is sent in a header, never a cookie, so other sites can't act as a user.
+        # SAM silently drops CorsConfiguration if AllowOrigins uses Fn::If, so keep this a plain list.
         AllowOrigins: ["*"]
         AllowHeaders: [authorization, content-type]
         AllowMethods: [GET, POST, DELETE, OPTIONS]
         MaxAge: 600
-      DefaultRouteSettings: # caps cost if someone hammers the public URL
+      DefaultRouteSettings:
         ThrottlingBurstLimit: 100
         ThrottlingRateLimit: 50
 
-  # ---------------------------------------------------------------- functions (one per endpoint)
   RegisterFn:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .aws-build/RegisterFn/
-      MemorySize: 1024 # bcrypt hashing is CPU-heavy; more memory = more CPU on Lambda
+      MemorySize: 1024 # bcrypt is CPU-heavy; more memory = more CPU
       Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref NotesTable } }]
       Events:
         Api:
@@ -219,7 +210,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .aws-build/NotesOpenFn/
-      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref NotesTable } }] # first reader consumes the note
+      Policies: [{ DynamoDBCrudPolicy: { TableName: !Ref NotesTable } }]
       Events:
         Api:
           Type: HttpApi
@@ -241,9 +232,7 @@ Resources:
             Method: DELETE
             Path: /notes/{id}
 
-  # ---------------------------------------------------------------- live pop-ups (A-9, A-10)
-  # WebSocket API: wss://<id>.execute-api.<region>.amazonaws.com/<Stage>?token=<login token>
-  # The phone sends { "action": "location", ... }; NotifyFn pushes note_nearby / note_gone back.
+  # Live pop-ups: wss://<id>.execute-api.<region>.amazonaws.com/<Stage>?token=<login token>
   WsApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -298,7 +287,7 @@ Resources:
     Properties:
       ApiId: !Ref WsApi
       RouteKey: $connect
-      AuthorizationType: NONE # the login token is checked inside WsConnectFn
+      AuthorizationType: NONE
       Target: !Sub "integrations/${WsConnectIntegration}"
 
   WsDisconnectRoute:
@@ -314,8 +303,6 @@ Resources:
       ApiId: !Ref WsApi
       RouteKey: location
       Target: !Sub "integrations/${WsLocationIntegration}"
-
-  # Messages with any other "action" have no route, so API Gateway drops them without calling Lambda.
 
   WsConnectPermission:
     Type: AWS::Lambda::Permission
@@ -341,8 +328,7 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${WsApi}/*"
 
-  # A WebSocket stage needs an explicit deployment. CloudFormation only re-creates a Deployment when its
-  # logical id changes, so if you add or change a route later, bump the suffix (WsDeploymentV2, ...).
+  # CloudFormation only redeploys when this logical id changes: after changing routes, rename it (V2, ...).
   WsDeploymentV1:
     Type: AWS::ApiGatewayV2::Deployment
     DependsOn: [WsConnectRoute, WsDisconnectRoute, WsLocationRoute]
@@ -355,11 +341,11 @@ Resources:
       ApiId: !Ref WsApi
       StageName: !Ref Stage
       DeploymentId: !Ref WsDeploymentV1
-      DefaultRouteSettings: # caps cost if someone floods the socket
+      DefaultRouteSettings:
         ThrottlingBurstLimit: 100
         ThrottlingRateLimit: 50
 
-  NotifyFn: # pushes pop-ups whenever a note appears or disappears (DynamoDB Stream)
+  NotifyFn:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: .aws-build/NotifyFn/
@@ -375,12 +361,12 @@ Resources:
             Stream: !GetAtt NotesTable.StreamArn
             StartingPosition: LATEST
             BatchSize: 25
-            MaximumRetryAttempts: 2 # notify logs and skips its own errors; this only covers crashes
-            FilterCriteria: # only note items; user, group and connection writes never wake it up
+            MaximumRetryAttempts: 2
+            FilterCriteria: # only note items wake it up
               Filters:
                 - Pattern: '{"dynamodb":{"Keys":{"PK":{"S":[{"prefix":"NOTE#"}]}}}}'
 
-  # ---------------------------------------------------------------- web app, option A: private S3 bucket behind CloudFront (HTTPS)
+  # Web app, option A: private S3 bucket behind CloudFront
   WebBucket:
     Type: AWS::S3::Bucket
     Condition: UseCloudFront
@@ -410,7 +396,7 @@ Resources:
         Comment: !Sub "LocDrop web app (${Stage})"
         DefaultRootObject: index.html
         HttpVersion: http2and3
-        PriceClass: PriceClass_200 # includes Asia edge locations (Hong Kong, Singapore, ...)
+        PriceClass: PriceClass_200
         Origins:
           - Id: web
             DomainName: !GetAtt WebBucket.RegionalDomainName
@@ -422,8 +408,8 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           AllowedMethods: [GET, HEAD]
           Compress: true
-          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # AWS managed "CachingOptimized"
-        CustomErrorResponses: # single-page app: unknown paths (e.g. /note/abc) serve index.html
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses: # single-page app: unknown paths serve index.html
           - { ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0 }
           - { ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html, ErrorCachingMinTTL: 0 }
 
@@ -444,9 +430,7 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}"
 
-  # ---------------------------------------------------------------- web app, option B: AWS Amplify Hosting (HTTPS)
-  # Managed hosting (runs on CloudFront behind the scenes, managed by AWS). The deploy script uploads the
-  # built web app as a zip ("manual deploy"), so no GitHub connection is needed.
+  # Web app, option B: AWS Amplify Hosting (the deploy script uploads a zip; no GitHub connection)
   AmplifyApp:
     Type: AWS::Amplify::App
     Condition: UseAmplify
@@ -455,9 +439,7 @@ Resources:
       Description: LocDrop web app (CSC4160)
       Platform: WEB
       CustomRules:
-        # Single-page app: any path that isn't a file (no .js/.css/.png/... extension), e.g. /login or
-        # /note/abc, serves index.html with status 200. This is AWS's documented SPA rule; the simpler
-        # "/<*> → /index.html (404-200)" rule left /login answering 301 → 404.
+        # SPA rule: paths without a file extension serve index.html (the simpler "/<*>" rule broke /login).
         - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
           Target: /index.html
           Status: "200"

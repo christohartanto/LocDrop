@@ -1,6 +1,3 @@
-// FE-8: groups. Create one (you get a join code to share), join one with a code, see the ones you're in.
-// Group notes are only visible to members, so this is where you invite friends.
-
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "../api/client";
@@ -14,7 +11,6 @@ const NAME_MAX = 40;
 const CODE_LENGTH = 6;
 const cleanCode = (s: string) => s.replace(/[\s-]/g, "").toUpperCase();
 
-/** "ABC234" → "ABC 234": easier to read out loud. */
 const prettyCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 async function copyText(text: string): Promise<boolean> {
@@ -22,7 +18,7 @@ async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    return false; // e.g. plain-http phone mode, or permission denied
+    return false; // e.g. plain-http page or permission denied
   }
 }
 
@@ -30,7 +26,7 @@ export function GroupsPage() {
   const toast = useToast();
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [fresh, setFresh] = useState<string | null>(null); // groupId to highlight after create/join
+  const [fresh, setFresh] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);

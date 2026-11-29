@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Password hashing, JWT tokens, and the withAuth wrapper.
-
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { config } from "./config";
@@ -35,7 +33,6 @@ export function verifyToken(token: string): { username: string } | null {
 
 export type AuthedHandler = (event: Event, user: { username: string }) => Promise<Result>;
 
-/** Requires "Authorization: Bearer <token>". Missing/invalid → 401 UNAUTHENTICATED. Also applies withErrors. */
 export function withAuth(fn: AuthedHandler): Handler {
   return withErrors(async (event) => {
     const header = event.headers?.authorization ?? event.headers?.Authorization ?? "";

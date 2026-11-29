@@ -1,5 +1,3 @@
-// FE-7: my notes with their status, and Recall for active ones.
-
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
@@ -29,7 +27,7 @@ export function MyNotesPage() {
     api
       .listGroups()
       .then((r) => setGroupNames(Object.fromEntries(r.groups.map((g) => [g.groupId, g.name]))))
-      .catch(() => {}); // tags just say "Group" then
+      .catch(() => {});
   }, []);
 
   const load = useCallback(async () => {

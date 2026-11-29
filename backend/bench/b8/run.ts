@@ -1,6 +1,4 @@
-// OWNER: Wendy. B-8 benchmark: nearby lookup, geohash 9-cell query vs full-table scan,
-// at growing table sizes. Runs against its own table (TABLE_NAME=LocDropBench via the npm script).
-// Calls query.ts directly (no HTTP server needed).
+// B-8: nearby lookup, geohash 9-cell query vs full-table scan, at growing table sizes (own table).
 
 import { BatchWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { createTable } from "../../scripts/lib/table";
@@ -20,7 +18,7 @@ if (config.tableName !== "LocDropBench") {
 
 const SIZES = (process.env.SIZES ?? "1000,10000,50000").split(",").map(Number);
 const POINTS = Number(process.env.POINTS ?? 30);
-const BOX_M = 10_000; // notes spread uniformly over a 10 km x 10 km box around the demo center
+const BOX_M = 10_000;
 const center = config.demoCenter;
 
 const randNotes = seededRandom(42);
@@ -100,7 +98,7 @@ for (const size of SIZES) {
       const res = method === "geohash" ? await findNearbyByGeohash(qLat, qLng) : await findNearbyByScan(qLat, qLng);
       const ms = performance.now() - t0;
 
-      // correctness: both methods must return the same notes
+      // Both methods must return the same notes.
       const other = method === "geohash" ? null : await findNearbyByGeohash(qLat, qLng);
       const mismatch =
         other !== null &&

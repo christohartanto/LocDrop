@@ -1,6 +1,3 @@
-// SHARED (Phase 0a). All settings in one place. Local defaults need no env vars.
-// On AWS Lambda (AWS_LAMBDA_FUNCTION_NAME is set automatically) the real DynamoDB endpoint is used.
-
 const isLambda = !!process.env.AWS_LAMBDA_FUNCTION_NAME;
 
 export const config = {
@@ -17,8 +14,6 @@ export const config = {
   bcryptCost: 10,
   naiveDelayMs: Number(process.env.NAIVE_DELAY_MS ?? 0),
   demoCenter: { lat: 22.69, lng: 114.21 },
-  // Live pop-ups: where Lambda posts WebSocket messages (set by template.yaml), and how long a connection
-  // item lives without a location update (API Gateway closes WebSockets after 2 h at most).
   wsEndpoint: process.env.WS_ENDPOINT ?? "",
   connectionTtlS: 3 * 60 * 60,
 };

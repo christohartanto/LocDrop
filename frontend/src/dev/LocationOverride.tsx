@@ -1,4 +1,4 @@
-// FE-11: floating "📍 Dev" panel (only in `npm run dev`, never in a production build).
+// Dev-only fake-location panel; not included in production builds.
 
 import { useState } from "react";
 import { DEMO_CENTER, offsetMeters } from "../lib/geo";

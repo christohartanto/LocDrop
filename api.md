@@ -1,6 +1,4 @@
-# LocDrop API contract (v1)
-
-This file is the contract between frontend and backend. **Changes need approval from all three.**
+# LocDrop API
 
 - Local base URL: `http://localhost:3000`
 - All bodies are JSON. All endpoints except register and login need `Authorization: Bearer <token>`.
@@ -8,7 +6,7 @@ This file is the contract between frontend and backend. **Changes need approval 
 
 ## Types
 
-Copy this block **exactly** into `frontend/src/api/types.ts` and `backend/src/shared/api-types.ts`.
+Mirrored in `frontend/src/api/types.ts` and `backend/src/shared/api-types.ts`.
 
 ```ts
 export type Visibility = "public" | "group";
@@ -47,11 +45,10 @@ export interface MyNote {
 export interface NoteSummary {
   id: string;
   distanceM: number;         // integer metres from the caller
-  lat: number;               // where the note is (only notes in range are ever returned)
+  lat: number;
   lng: number;
   authorName: string | null; // null = anonymous
   visibility: Visibility;
-  groupName?: string;        // unused until groups are built
   burnOnRead: boolean;
   createdAt: string;
 }
@@ -63,9 +60,9 @@ export interface NoteDetail extends NoteSummary {
 
 export interface CreateGroupRequest { name: string }
 export interface JoinGroupRequest { joinCode: string }
-export interface Group { groupId: string; name: string; joinCode: string } // any member may share the code
+export interface Group { groupId: string; name: string; joinCode: string }
 export type CreateGroupResponse = Group;
-export interface GroupList { groups: Group[] }  // sorted by name
+export interface GroupList { groups: Group[] }
 
 export type ErrorCode =
   | "VALIDATION_ERROR"     // 400
@@ -77,8 +74,7 @@ export type ErrorCode =
   | "USERNAME_TAKEN"       // 409
   | "NOTE_LIMIT_REACHED"   // 409
   | "NOTE_GONE"            // 410
-  | "INTERNAL"             // 500
-  | "NOT_IMPLEMENTED";     // 501 (placeholder endpoints only)
+  | "INTERNAL";            // 500
 
 export interface ErrorBody { error: { code: ErrorCode; message: string } }
 ```
@@ -118,7 +114,7 @@ Errors: `400 VALIDATION_ERROR`, `403 NOT_GROUP_MEMBER`, `409 NOTE_LIMIT_REACHED`
 → `200 { notes: MyNote[] }`. All statuses, newest first.
 
 ### `GET /notes/nearby?lat=..&lng=..`
-→ `200 { notes: NoteSummary[] }`. Sorted by `distanceM` ascending. **No note text.** Each note includes its `lat`/`lng` so the app can show it on the map; since only notes within the read radius are returned, this reveals nothing about notes the caller could not open anyway.
+→ `200 { notes: NoteSummary[] }`, nearest first, **without the note text**. Positions are included for the map; only notes the caller could open are ever returned.
 Includes only notes that are:
 - `active`,
 - within the read radius (100 m), measured by the server, and
@@ -144,7 +140,7 @@ On success, the author's slot is released.
 
 ### `POST /groups`
 Body `CreateGroupRequest` → `201 Group`.
-The creator is a member straight away. The join code is 6 characters from `ABCDEFGHJKMNPQRSTUVWXYZ2345679` (no look-alikes such as 0/O or 1/I) and is unique.
+The creator joins automatically. The join code is 6 unique characters from `ABCDEFGHJKMNPQRSTUVWXYZ2345679` (no look-alikes). Any member can see it.
 Errors: `400 VALIDATION_ERROR`.
 
 ### `POST /groups/join`
@@ -155,9 +151,9 @@ Errors: `400 VALIDATION_ERROR`, `404 NOT_FOUND` (no group has that code).
 ### `GET /groups`
 → `200 GroupList`: the groups I created or joined, sorted by name. Empty list if none.
 
-Group notes: only members can write them (`403 NOT_GROUP_MEMBER` otherwise) and only members (plus the author) see and open them. There's no "leave group" in v1.
+Only members can write group notes (`403 NOT_GROUP_MEMBER` otherwise), and only members see and open them.
 
-## Dev-only routes (local server only, never deployed)
+## Local-only routes
 
 | Route | Purpose |
 |---|---|
@@ -179,9 +175,9 @@ Group notes: only members can write them (`403 NOT_GROUP_MEMBER` otherwise) and 
 - Pop-ups are best effort. After a reconnect, call `GET /notes/nearby` to catch up on anything missed.
 - Invalid messages, or other `action` values, are ignored. No reply is sent.
 
-## Demo data (shared by seed script and frontend dev location panel)
+## Demo data (`npm run seed`, and the dev location panel)
 
-- **Demo center:** `lat 22.6900, lng 114.2100` (roughly CUHK-Shenzhen; the exact value doesn't matter)
+- **Demo center:** `lat 22.6900, lng 114.2100` (CUHK-Shenzhen)
 - **Users** (password `password123` for all): `alice`, `bob`, `carol`
 
 | Seed note | Author | Position from center | Options |

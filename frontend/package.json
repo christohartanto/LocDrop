@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:mock": "vite --mode mock",
     "dev:phone": "vite --mode phone",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
@@ -22,13 +21,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "msw": "^3.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

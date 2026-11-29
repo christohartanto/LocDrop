@@ -1,15 +1,5 @@
-// SHARED (S-3, owner: Vincent). One-command deploy to AWS using only the AWS CLI (no SAM CLI needed:
-// CloudFormation runs the SAM transform in the cloud).
-//
-//   npm run deploy                     backend + web app
-//   npm run deploy -- --backend        only the backend (template + Lambdas)
-//   npm run deploy -- --frontend       only the web app (build + upload)
-//   npm run deploy -- --website=X      how to host the web app: cloudfront | amplify | none
-//                                      (default: cloudfront; amplify with --learner-lab). --no-website = none
-//   npm run deploy -- --learner-lab    AWS Academy Learner Lab: us-east-1, uses the lab's LabRole
-//                                      (Learner Lab can't create IAM roles or CloudFront). Combine with the above.
-//
-// Needs valid AWS credentials (personal account via `aws login`, or Learner Lab keys). See docs/DEPLOY.md.
+// One-command deploy with only the AWS CLI (CloudFormation runs the SAM transform). See docs/DEPLOY.md.
+//   npm run deploy [-- --backend | --frontend] [--website=cloudfront|amplify|none] [--learner-lab]
 
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -21,7 +11,7 @@ const learnerLab = process.argv.includes("--learner-lab");
 const REGION = process.env.AWS_REGION ?? (learnerLab ? "us-east-1" : "ap-southeast-2");
 const STAGE = "prod";
 const STACK = `locdrop-${STAGE}`;
-const JWT_PARAM = `/locdrop/${STAGE}/jwt-secret`; // must match template.yaml
+const JWT_PARAM = `/locdrop/${STAGE}/jwt-secret`;
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const frontendDir = path.resolve(backendDir, "..", "frontend");
 const buildDir = path.join(backendDir, ".aws-build");
@@ -38,10 +28,9 @@ const doFrontend = !args.includes("--backend");
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** Zip the contents of `dir` (files at the zip root, forward-slash paths) without extra npm packages. */
-function zipDirectory(dir: string, zipPath: string, exclude: string[] = []) {
+function zipDirectory(dir: string, zipPath: string) {
   rmSync(zipPath, { force: true });
-  const entries = readdirSync(dir).filter((f) => !exclude.includes(f));
+  const entries = readdirSync(dir);
   const res =
     process.platform === "win32"
       ? spawnSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", zipPath, "-C", dir, ...entries], { encoding: "utf8" })
@@ -51,11 +40,9 @@ function zipDirectory(dir: string, zipPath: string, exclude: string[] = []) {
 
 const step = (msg: string) => console.log(`\n▶ ${msg}`);
 
-// Never fall back to "instance metadata" credentials (169.254.169.254). On a laptop behind a VPN/proxy
-// that runs on AWS, that address can reach the VPN server and return ITS credentials instead of failing.
+// Never use instance-metadata credentials: behind a VPN running on AWS they'd be the VPN server's.
 const AWS_ENV = { ...process.env, AWS_EC2_METADATA_DISABLED: "true" };
 
-/** Run the AWS CLI and return stdout. Throws with AWS's error message on failure. */
 function aws(cmdArgs: string[], opts: { quiet?: boolean } = {}): string {
   const res = spawnSync("aws", [...cmdArgs, "--region", REGION], {
     env: AWS_ENV,
@@ -81,7 +68,6 @@ function stackOutputs(): Record<string, string> {
 }
 
 try {
-  // 0. Who am I? (refuse to continue without valid credentials)
   step(`Checking AWS credentials (region ${REGION})`);
   let account: string;
   try {
@@ -96,7 +82,7 @@ try {
       console.error(`  ✖ Expected account ${process.env.EXPECTED_ACCOUNT} but got ${account}. Stopping.`);
       process.exit(1);
     }
-    // "Who am I" always works, even with cancelled keys, so also try a real (read-only) action.
+    // get-caller-identity works even with cancelled keys, so also try a real read.
     try {
       aws(["lambda", "list-functions", "--max-items", "1", "--output", "json"], { quiet: true });
     } catch (err) {
@@ -114,7 +100,6 @@ try {
   }
 
   if (doBackend) {
-    // 1. Login-token secret in SSM Parameter Store (created once, never printed, never in git)
     step(`Ensuring the login-token secret exists in SSM (${JWT_PARAM})`);
     try {
       aws(["ssm", "get-parameter", "--name", JWT_PARAM, "--output", "json"], { quiet: true });
@@ -129,11 +114,9 @@ try {
       console.log("  created a new random secret");
     }
 
-    // 2. Bundle the Lambda code
     step("Bundling Lambda functions");
     npm(["run", "build:lambdas"]);
 
-    // 3. Bucket for deployment packages (created once per account+region)
     const artifacts = `locdrop-deploy-${account}-${REGION}`;
     step(`Ensuring the deployment-package bucket exists (${artifacts})`);
     try {
@@ -148,13 +131,11 @@ try {
       console.log("  created");
     }
 
-    // 4. Upload code + deploy the CloudFormation stack
     step("Uploading Lambda packages");
     mkdirSync(buildDir, { recursive: true });
     let templateFile = path.join(backendDir, "template.yaml");
     if (learnerLab) {
-      // Learner Lab can't create IAM roles: give every function the lab's existing LabRole and drop the
-      // per-function Policies (SAM would turn them into new roles). template.yaml itself stays unchanged.
+      // Learner Lab can't create IAM roles: use the lab's LabRole and drop per-function Policies.
       const original = readFileSync(templateFile, "utf8");
       const roleLine = '      Role: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/LabRole"';
       const lab = original
@@ -167,14 +148,14 @@ try {
       if (functions === 0 || roles !== functions || /^ {6}Policies:/m.test(lab)) {
         throw new Error(`Learner Lab template rewrite failed (${functions} functions, ${roles} LabRole lines)`);
       }
-      templateFile = path.join(buildDir, "template.learner-lab.yaml"); // lives next to the bundles, so CodeUri: ./<Name>/
+      templateFile = path.join(buildDir, "template.learner-lab.yaml");
       writeFileSync(templateFile, lab);
       console.log(`  Learner Lab: ${roles} functions use LabRole (no new IAM roles)`);
     }
     aws(["cloudformation", "package", "--template-file", templateFile,
       "--s3-bucket", artifacts, "--s3-prefix", STACK, "--output-template-file", path.join(buildDir, "packaged.yaml")], { quiet: true });
 
-    // A failed FIRST deploy leaves an empty stack in ROLLBACK_COMPLETE, which can't be updated: remove it first.
+    // A failed first deploy leaves a ROLLBACK_COMPLETE stack that can't be updated: remove it.
     let status = "";
     try {
       status = aws(["cloudformation", "describe-stacks", "--stack-name", STACK, "--query", "Stacks[0].StackStatus", "--output", "text"], { quiet: true }).trim();
@@ -202,8 +183,7 @@ try {
   const outputs = stackOutputs();
   writeFileSync(path.join(buildDir, "outputs.json"), JSON.stringify(outputs, null, 2) + "\n");
 
-  // Live pop-ups: a stopped Learner Lab switches off NotifyFn's stream trigger, and nothing switches it
-  // back on (see scripts/lab-wake.ts). Make sure it's on after every deploy.
+  // A stopped Learner Lab switches off the pop-ups trigger (see lab-wake.ts).
   if (outputs.WsUrl) {
     step("Checking the live pop-ups trigger");
     const wake = spawnSync("npx", ["tsx", "scripts/lab-wake.ts", ...(learnerLab ? ["--learner-lab"] : [])], {
@@ -222,19 +202,17 @@ try {
 
   let dist = "";
   if (doFrontend && hosting !== "none") {
-    // 5. Build the web app pointing at the cloud API
     step(`Building the web app for ${outputs.ApiUrl}`);
-    npm(["run", "build", "--prefix", frontendDir], { VITE_API_URL: outputs.ApiUrl, VITE_WS_URL: outputs.WsUrl ?? "", VITE_USE_MOCKS: "false" });
+    npm(["run", "build", "--prefix", frontendDir], { VITE_API_URL: outputs.ApiUrl, VITE_WS_URL: outputs.WsUrl ?? "" });
     dist = path.join(frontendDir, "dist");
     if (!existsSync(path.join(dist, "index.html"))) throw new Error("frontend build produced no dist/index.html");
   }
 
   if (doFrontend && hosting === "amplify") {
-    // 6a. Amplify Hosting "manual deploy": zip the built files, upload to Amplify's URL, start, wait.
     const appId = outputs.AmplifyAppId;
     step(`Uploading the web app to AWS Amplify (app ${appId}, branch main)`);
     const zipPath = path.join(buildDir, "web.zip");
-    zipDirectory(dist, zipPath, ["mockServiceWorker.js"]);
+    zipDirectory(dist, zipPath);
     const deployment = JSON.parse(
       aws(["amplify", "create-deployment", "--app-id", appId, "--branch-name", "main", "--output", "json"], { quiet: true }),
     ) as { jobId: string; zipUploadUrl: string };
@@ -268,11 +246,10 @@ try {
   }
 
   if (doFrontend && hosting === "cloudfront") {
-    // 6b. S3 + CloudFront: upload the files, then refresh the CDN
     step(`Uploading the web app to s3://${outputs.WebBucketName}`);
-    // hashed assets: cache for a year; index.html: always re-check (so new deploys show up immediately)
+    // Hashed assets cache for a year; index.html is always re-checked so new deploys show up.
     aws(["s3", "sync", dist, `s3://${outputs.WebBucketName}`, "--delete", "--exclude", "index.html",
-      "--exclude", "mockServiceWorker.js", "--cache-control", "public,max-age=31536000,immutable"], { quiet: true });
+      "--cache-control", "public,max-age=31536000,immutable"], { quiet: true });
     aws(["s3", "cp", path.join(dist, "index.html"), `s3://${outputs.WebBucketName}/index.html`,
       "--cache-control", "no-cache", "--content-type", "text/html; charset=utf-8"], { quiet: true });
 

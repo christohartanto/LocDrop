@@ -1,6 +1,4 @@
-// LocDrop's own map look ("daylight adventure"): grass-green land, cream roads, sky-blue water,
-// chunky pale buildings, and NO text labels (like a game map). Data: OpenStreetMap via OpenFreeMap
-// vector tiles (free, no key). Layer names follow the OpenMapTiles schema.
+// Map style: OpenStreetMap vector tiles from OpenFreeMap (free, no key), OpenMapTiles schema, no labels.
 
 import type { StyleSpecification } from "maplibre-gl";
 
@@ -32,7 +30,6 @@ export const adventureStyle: StyleSpecification = {
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>',
     },
   },
-  // Sky above the tilted map
   sky: {
     "sky-color": "#8fdcff",
     "horizon-color": "#e8fbff",
@@ -129,7 +126,6 @@ export const adventureStyle: StyleSpecification = {
       minzoom: 14,
       paint: {
         "fill-extrusion-color": C.building,
-        // squashed heights: a chunky toy-town look instead of realistic towers
         "fill-extrusion-height": ["min", 28, ["*", 0.45, ["coalesce", ["get", "render_height"], 8]]],
         "fill-extrusion-base": 0,
         "fill-extrusion-opacity": 0.92,

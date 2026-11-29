@@ -1,11 +1,8 @@
-// The live map: tilted, follows the player as they walk (like a walking navigation / Pokémon Go),
-// with a 100 m range ring and note pins. You can rotate and zoom, but the map stays centred on you.
-// If the map can't start or load (no WebGL, map service unreachable), onFail() switches to the radar.
+// If the map can't start or street data never arrives, onFail() switches to the radar.
 
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-// The map does its heavy work in a background worker. Vite bundles it and gives us its address.
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 import type { NoteSummary } from "../api/types";
@@ -32,11 +29,11 @@ export interface GameMapProps {
   lat: number;
   lng: number;
   radiusM: number;
-  initial: string; // first letter of the username, shown on the player marker
+  initial: string;
   notes: NoteSummary[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  recenter: number; // change this number to snap back to the default view
+  recenter: number; // change to snap back to the default view
   onFail: () => void;
 }
 
@@ -50,7 +47,6 @@ export function GameMap(props: GameMapProps) {
   const latest = useRef(props);
   latest.current = props;
 
-  // create the map once
   useEffect(() => {
     let m: MlMap;
     try {
@@ -62,7 +58,7 @@ export function GameMap(props: GameMapProps) {
         minZoom: 15.5,
         maxZoom: 19.5,
         maxPitch: 70,
-        dragPan: false, // the map follows you; rotate and zoom are allowed
+        dragPan: false, // the map follows the player
         keyboard: false,
         attributionControl: false,
       });
@@ -71,7 +67,7 @@ export function GameMap(props: GameMapProps) {
       return;
     }
     map.current = m;
-    if (import.meta.env.DEV) (window as unknown as { __locdropMap?: MlMap }).__locdropMap = m; // for debugging in dev only
+    if (import.meta.env.DEV) (window as unknown as { __locdropMap?: MlMap }).__locdropMap = m;
     m.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
     m.touchZoomRotate.enable({ around: "center" });
     m.scrollZoom.enable({ around: "center" });
@@ -80,8 +76,7 @@ export function GameMap(props: GameMapProps) {
       if (!tilesArrived) latest.current.onFail();
     }, LOAD_TIMEOUT_MS);
 
-    // Our style is built into the app, so "load" fires even when the map service is unreachable.
-    // What matters is whether street data arrives: if it doesn't (or the service errors first), use the radar.
+    // "load" fires even offline (the style is built in), so wait for street data instead.
     let tilesArrived = false;
     m.on("sourcedata", (e) => {
       if (e.sourceId === "world" && e.isSourceLoaded && !tilesArrived) tilesArrived = true;
@@ -126,7 +121,6 @@ export function GameMap(props: GameMapProps) {
     };
   }, []);
 
-  // follow the player
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -137,12 +131,10 @@ export function GameMap(props: GameMapProps) {
     else m.once("load", update);
   }, [props.lat, props.lng, props.radiusM]);
 
-  // snap back to the default view
   useEffect(() => {
     if (props.recenter > 0) map.current?.easeTo({ center: [latest.current.lng, latest.current.lat], ...HOME, duration: 700 });
   }, [props.recenter]);
 
-  // note pins
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -174,8 +166,7 @@ export function GameMap(props: GameMapProps) {
     }
   }, [props.notes, props.selectedId]);
 
-  // The outer box is positioned by our CSS; MapLibre styles the inner one (its CSS would otherwise
-  // override our absolute positioning and collapse the map to 0 px high).
+  // MapLibre styles the inner box; styling the outer one would collapse the map to 0 px.
   return (
     <div className={`gamemap ${ready ? "is-ready" : ""}`} aria-label="Map of your surroundings">
       <div ref={holder} className="gamemap__canvas" />

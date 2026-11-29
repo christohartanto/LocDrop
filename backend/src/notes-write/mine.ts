@@ -1,6 +1,3 @@
-// OWNER: Vincent. A-7. Contract: api.md -> GET /notes/mine
-// All of my notes (any status), newest first, via GSI2 (gsi2pk = AUTHOR#<username>).
-
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";
@@ -19,7 +16,7 @@ export const handler = withAuth(async (_event, auth) => {
         IndexName: GSI2,
         KeyConditionExpression: "gsi2pk = :pk",
         ExpressionAttributeValues: { ":pk": authorPk(auth.username) },
-        ScanIndexForward: false, // newest first
+        ScanIndexForward: false,
         ExclusiveStartKey: startKey,
       }),
     );

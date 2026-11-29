@@ -1,5 +1,3 @@
-// FE-1: Register and Login (username + password only, no email).
-
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
@@ -120,9 +118,6 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             </>
           )}
         </p>
-        {import.meta.env.VITE_USE_MOCKS === "true" && (
-          <p className="auth__demo">Mock mode · try alice / password123</p>
-        )}
       </form>
     </div>
   );

@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Lambda-style HTTP helpers (API Gateway HTTP API v2).
-
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import type { z } from "zod";
 import type { ErrorCode } from "./api-types";
@@ -59,8 +57,4 @@ export function parseQuery<T>(event: Event, schema: z.ZodType<T>): T {
   const parsed = schema.safeParse(event.queryStringParameters ?? {});
   if (!parsed.success) throw new HttpError(400, "VALIDATION_ERROR", zodMessage(parsed.error));
   return parsed.data;
-}
-
-export function notImplemented(id: string): never {
-  throw new HttpError(501, "NOT_IMPLEMENTED", `${id} not implemented yet`);
 }

@@ -1,4 +1,4 @@
-// SHARED (Phase 0a). Key builders for the single LocDrop table. See docs/data-model.md.
+// Key layout: docs/data-model.md.
 
 export const GSI1 = "GSI1"; // geo: gsi1pk = CELL#<geohash7>, gsi1sk = <createdAt>#<id> (active notes only)
 export const GSI2 = "GSI2"; // author: gsi2pk = AUTHOR#<username>, gsi2sk = <createdAt>
@@ -17,7 +17,7 @@ export function noteIndexAttrs(n: { id: string; geohash: string; authorUsername:
   };
 }
 
-// Groups (A-4). Membership lives under the user's partition, so "my groups" is one Query and isMember one Get.
+// Memberships live under the user's partition: "my groups" is one Query, isMember one Get.
 export const groupKey = (groupId: string) => ({ PK: `GROUP#${groupId}`, SK: "META" });
 export const joinCodeKey = (code: string) => ({ PK: `JOINCODE#${code}`, SK: "META" });
 export const MEMBERSHIP_SK_PREFIX = "GROUP#";
@@ -26,8 +26,6 @@ export const membershipKey = (username: string, groupId: string) => ({
   SK: `${MEMBERSHIP_SK_PREFIX}${groupId}`,
 });
 
-// Live pop-ups (A-9). One item per open WebSocket connection. Once the phone has sent its location, the
-// item also sits in GSI1 under WSCELL#<geohash7>, so "connections near a note" is the same 9-cell lookup
-// as nearby notes. The prefix differs from notes' CELL#, so the two never mix.
+// WebSocket connections share GSI1 under WSCELL#, so finding phones near a note is the same 9-cell lookup.
 export const connKey = (connectionId: string) => ({ PK: `CONN#${connectionId}`, SK: "META" });
 export const connCellPk = (geohash: string) => `WSCELL#${geohash}`;

@@ -1,4 +1,4 @@
-// B-8 correctness: notes just across a geohash cell edge must still be found.
+// Notes just across a geohash cell edge must still be found.
 
 import { describe, expect, it } from "vitest";
 import { createNoteDirect, createUser, uniqueName } from "../../bench/lib/fixtures";

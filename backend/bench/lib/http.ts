@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Timed HTTP calls to the local API.
-
 export const API_URL = process.env.API_URL ?? "http://localhost:3000";
 
 export async function request(

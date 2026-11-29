@@ -1,5 +1,4 @@
-// Fallback when the street map can't load: a game radar with you in the centre, range rings,
-// and the same note pins placed by their real direction and distance. North is up.
+// Fallback when the street map can't load: pins placed by real direction and distance, north up.
 
 import type { NoteSummary } from "../api/types";
 import { pinClass, pinHtml, pinLabel, playerHtml } from "./Pins";
@@ -15,7 +14,7 @@ interface Props {
 }
 
 export function Radar({ lat, lng, radiusM, initial, notes, selectedId, onSelect }: Props) {
-  const reach = radiusM * 1.12; // metres from the centre to the edge of the dial
+  const reach = radiusM * 1.12;
   const place = (n: NoteSummary) => {
     const east = (n.lng - lng) * 111_320 * Math.cos((lat * Math.PI) / 180);
     const north = (n.lat - lat) * 111_320;

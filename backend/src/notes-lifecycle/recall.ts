@@ -1,6 +1,3 @@
-// OWNER: Wendy. B-6. Contract: api.md -> DELETE /notes/{id}
-// Only the author can recall; the note status change and slot release happen in ONE transaction.
-
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";
@@ -15,7 +12,7 @@ export const handler = withAuth(async (event, user) => {
   const res = await ddb.send(new GetCommand({ TableName: config.tableName, Key: noteKey(id), ConsistentRead: true }));
   const note = res.Item as NoteItem | undefined;
 
-  // Not found OR not the author → 404, so we don't reveal other people's notes.
+  // Not found or not the author: same 404, so other people's notes stay hidden.
   if (!note || note.authorUsername !== user.username) throw new HttpError(404, "NOT_FOUND", "Note not found");
   if (note.status !== "active") throw new HttpError(410, "NOTE_GONE", "This note has already been read or recalled");
 

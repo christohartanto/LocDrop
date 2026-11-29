@@ -1,9 +1,5 @@
-// OWNER: Vincent. A-8 benchmark: the N-note limit under concurrency.
-// One user sends 50 "write note" requests at the same moment, N = 5, 20 runs, for two versions:
-//   conditional: POST /notes            (slot reservation + note write in one conditional transaction)
-//   naive:       POST /dev/naive/notes  (read count, check, write note, SET count+1; no conditions)
-// Expected: conditional = exactly 5 successes every run; naive = more than 5 (the limit breaks).
-// Needs the API running: npm run dev:api:quiet   (set NAIVE_DELAY_MS on the API to simulate a network gap)
+// A-8: one user sends 50 simultaneous "write note" requests (N = 5), 20 runs, conditional vs naive.
+// Needs the local API (npm run dev:api:quiet); NAIVE_DELAY_MS on the API simulates a network gap.
 
 import { config } from "../../src/shared/config";
 import { countActiveNotes, createUser, getUser, uniqueName } from "../lib/fixtures";

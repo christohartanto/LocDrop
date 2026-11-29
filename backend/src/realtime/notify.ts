@@ -1,15 +1,5 @@
-// OWNER: Vincent. A-10. Triggered by the table's DynamoDB Stream (template.yaml filters it to NOTE# items).
-//
-//   note becomes active (new note)          → { type: "note_nearby", note: NoteSummary } to every connection
-//                                             within the read radius that may see it (same rules as
-//                                             GET /notes/nearby), except the author's own connections
-//   note stops being active (read/recalled) → { type: "note_gone", id } to connections in the same 9 cells
-//                                             that may see it (no distance check: their list may be a few
-//                                             metres out of date)
-//
-// Pop-ups are best effort: a failure on one record or one connection is logged and skipped, so one bad
-// record never makes Lambda retry (and re-send) the whole batch. Connections that turn out to be gone are
-// deleted.
+// DynamoDB Stream trigger: a note appearing → note_nearby, a note disappearing → note_gone.
+// Best effort: errors are logged and skipped so Lambda never retries (and re-sends) a whole batch.
 
 import type { DynamoDBRecord, DynamoDBStreamEvent } from "aws-lambda";
 import { unmarshall } from "@aws-sdk/util-dynamodb";
@@ -28,7 +18,6 @@ function noteFrom(image: Image | undefined): NoteItem | undefined {
   return typeof item.PK === "string" && item.PK.startsWith("NOTE#") && item.SK === "META" ? item : undefined;
 }
 
-/** canSee, with one membership lookup per user per note. */
 function visibilityFor(note: NoteItem) {
   const cache = new Map<string, Promise<boolean>>();
   return (username: string) => {

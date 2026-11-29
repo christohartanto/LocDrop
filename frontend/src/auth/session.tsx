@@ -1,5 +1,3 @@
-// Login state + the "x / N notes used" counter (FE-6), shared by every screen.
-
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, setUnauthenticatedHandler, TOKEN_KEY } from "../api/client";
 import type { AuthResponse, Me } from "../api/types";

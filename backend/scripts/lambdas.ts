@@ -1,21 +1,18 @@
-// SHARED (S-3). Which handler file becomes which Lambda function in AWS.
-// Must match backend/template.yaml and src/local/routes.ts (build-lambdas checks this).
-// The dev-only naive route (POST /dev/naive/notes) is deliberately NOT deployed.
+// Handler → Lambda mapping. Must match template.yaml and src/local/routes.ts (build-lambdas checks).
 
 export interface HttpLambdaSpec {
   kind?: "http";
-  name: string; // function logical id in template.yaml, and build folder name
-  entry: string; // handler source file (relative to backend/)
+  name: string;
+  entry: string;
   method: "GET" | "POST" | "DELETE";
-  path: string; // API Gateway route path
+  path: string;
 }
 
-/** WebSocket routes ($connect, ...) and the stream-triggered notify function. */
 export interface OtherLambdaSpec {
   kind: "ws" | "stream";
   name: string;
   entry: string;
-  route?: string; // WebSocket route key
+  route?: string;
 }
 
 export type LambdaSpec = HttpLambdaSpec | OtherLambdaSpec;
@@ -33,7 +30,6 @@ export const lambdas: LambdaSpec[] = [
   { name: "NotesNearbyFn", entry: "src/notes-read/nearby.ts", method: "GET", path: "/notes/nearby" },
   { name: "NotesOpenFn", entry: "src/notes-read/open.ts", method: "POST", path: "/notes/{id}/open" },
   { name: "NotesRecallFn", entry: "src/notes-lifecycle/recall.ts", method: "DELETE", path: "/notes/{id}" },
-  // Live pop-ups (A-9, A-10)
   { kind: "ws", name: "WsConnectFn", entry: "src/realtime/connect.ts", route: "$connect" },
   { kind: "ws", name: "WsDisconnectFn", entry: "src/realtime/disconnect.ts", route: "$disconnect" },
   { kind: "ws", name: "WsLocationFn", entry: "src/realtime/location.ts", route: "location" },

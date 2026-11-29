@@ -1,5 +1,4 @@
-// SHARED (Phase 0a). Test/benchmark data written straight to DynamoDB, so benchmarks
-// don't depend on other people's endpoints.
+// Test and benchmark data written straight to DynamoDB.
 
 import { randomUUID } from "node:crypto";
 import { GetCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
@@ -12,7 +11,6 @@ import { authorPk, GSI2, noteIndexAttrs, noteKey, userKey } from "../../src/shar
 import type { NoteItem, UserItem } from "../../src/shared/model";
 
 let counter = 0;
-/** Lowercase, unique, ≤ 20 chars, matches ^[a-z0-9_]{3,20}$. */
 export function uniqueName(prefix: string): string {
   counter++;
   const suffix = `${Date.now().toString(36).slice(-5)}${counter.toString(36)}${Math.random().toString(36).slice(2, 4)}`;
@@ -38,7 +36,7 @@ export async function createUser(username: string): Promise<{ username: string; 
   return { username, token: signToken(username) };
 }
 
-/** Puts an active note and adds 1 to the author's activeNoteCount (no limit check). */
+/** Adds 1 to activeNoteCount without the N-note limit check. */
 export async function createNoteDirect(
   author: string,
   opts: { lat: number; lng: number; burnOnRead?: boolean; anonymous?: boolean; text?: string; visibility?: "public" | "group"; groupId?: string },
@@ -85,7 +83,6 @@ export async function getNote(id: string): Promise<NoteItem | undefined> {
   return res.Item as NoteItem | undefined;
 }
 
-/** Number of notes by this author with status "active" (via GSI2). */
 export async function countActiveNotes(username: string): Promise<number> {
   let count = 0;
   let startKey: Record<string, unknown> | undefined;

@@ -1,10 +1,9 @@
-// SHARED (Phase 0a). Checks that the running local API is wired correctly. Usage: npm run smoke
+// Checks every route answers (local: npm run smoke; AWS: npm run smoke:aws).
 
 import { signToken } from "../src/shared/auth";
 import { routes } from "../src/local/routes";
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
-// Against AWS (npm run smoke:aws): no /health route, no dev-only routes, and API Gateway's own 404 body.
 const CLOUD = !/localhost|127\.0\.0\.1/.test(API_URL);
 const PUBLIC = new Set(["POST /auth/register", "POST /auth/login"]);
 let failures = 0;
@@ -66,7 +65,7 @@ for (const r of routes.filter((r) => !(CLOUD && r.devOnly))) {
   }
 
   const withAuth = await call(r.method, path, token, body);
-  const okStatus = withAuth.status < 500 || withAuth.status === 501;
+  const okStatus = withAuth.status < 500;
   const okBody = withAuth.status === 204 || withAuth.json !== null;
   report(okStatus && okBody, `${key} with token`, `→ ${withAuth.status} ${withAuth.json?.error?.code ?? ""}`);
 }

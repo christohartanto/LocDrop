@@ -1,6 +1,4 @@
-// FE-2: the phone's location. Uses the dev override (FE-11) when one is set.
-// One shared GPS watch for the whole app: every screen (and the live connection, FE-10) reads the same
-// latest position, so opening a screen never waits for a fresh fix. The watch stops when nothing uses it.
+// One GPS watch shared by the whole app, so a screen never waits for a fresh fix.
 
 import { useSyncExternalStore } from "react";
 import { useFakeLocation } from "../dev/fakeLocation";
@@ -55,7 +53,7 @@ function subscribe(fn: () => void): () => void {
     listeners.delete(fn);
     if (listeners.size === 0 && watchId !== null) {
       navigator.geolocation.clearWatch(watchId);
-      watchId = null; // keep `current`: the next screen starts from the last known position
+      watchId = null; // keep the last position for the next screen
     }
   };
 }

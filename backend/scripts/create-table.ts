@@ -1,4 +1,4 @@
-// SHARED (Phase 0a). Usage: npm run db:init   |   npm run db:reset (deletes all data first)
+// npm run db:init  |  npm run db:reset (deletes all data first)
 
 import { config } from "../src/shared/config";
 import { createTable } from "./lib/table";

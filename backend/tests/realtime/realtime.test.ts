@@ -19,8 +19,6 @@ import type { NoteItem } from "../../src/shared/model";
 import { makeEvent, parse } from "../slice-a/helpers";
 import { freshSpot } from "../slice-b/helpers";
 
-// ---------------------------------------------------------------- helpers
-
 let sent: { connectionId: string; message: any }[] = [];
 let goneIds = new Set<string>();
 beforeEach(() => {
@@ -40,7 +38,6 @@ const wsEvent = (connectionId: string, opts: Partial<WsEvent> = {}): WsEvent => 
   ...opts,
 });
 
-/** Connect a user and report a location; returns the connection id. */
 async function phone(token: string, at: { lat: number; lng: number }): Promise<string> {
   const id = `conn-${++connCounter}-${Math.random().toString(36).slice(2, 8)}`;
   expect((await connect(wsEvent(id, { queryStringParameters: { token } }))).statusCode).toBe(200);
@@ -65,8 +62,6 @@ async function getConn(id: string) {
   return (await ddb.send(new GetCommand({ TableName: config.tableName, Key: connKey(id), ConsistentRead: true }))).Item;
 }
 
-// ---------------------------------------------------------------- A-9: connect / location / disconnect
-
 describe("WebSocket connect / location / disconnect (A-9)", () => {
   it("valid token → 200 and the connection is saved; it joins the geo index after a location", async () => {
     const u = await createUser(uniqueName("wsc"));
@@ -75,7 +70,7 @@ describe("WebSocket connect / location / disconnect (A-9)", () => {
     expect((await connect(wsEvent(id, { queryStringParameters: { token: u.token } }))).statusCode).toBe(200);
     const saved = await getConn(id);
     expect(saved).toMatchObject({ connectionId: id, username: u.username });
-    expect(saved?.gsi1pk).toBeUndefined(); // not findable until we know where it is
+    expect(saved?.gsi1pk).toBeUndefined();
     expect(saved?.expiresAt).toBeGreaterThan(Date.now() / 1000);
 
     await location(wsEvent(id, { body: JSON.stringify({ action: "location", ...spot }) }));
@@ -118,8 +113,6 @@ describe("WebSocket connect / location / disconnect (A-9)", () => {
   });
 });
 
-// ---------------------------------------------------------------- A-10: notify
-
 describe("notify: note_nearby (A-10)", () => {
   it("new public note → pushed to readers within 100 m, with distance; not to readers farther away", async () => {
     const spot = freshSpot();
@@ -127,7 +120,7 @@ describe("notify: note_nearby (A-10)", () => {
     const near = await createUser(uniqueName("nne"));
     const far = await createUser(uniqueName("nfa"));
     const nearId = await phone(near.token, offsetMeters(spot.lat, spot.lng, 60, 0));
-    const farId = await phone(far.token, offsetMeters(spot.lat, spot.lng, 140, 0)); // neighbouring cell, too far
+    const farId = await phone(far.token, offsetMeters(spot.lat, spot.lng, 140, 0));
     const note = await createNoteDirect(author.username, { ...spot, text: "secret text" });
 
     await notify(insert(note));
@@ -138,7 +131,7 @@ describe("notify: note_nearby (A-10)", () => {
         note: expect.objectContaining({ id: note.id, authorName: author.username, visibility: "public", distanceM: 60 }),
       },
     ]);
-    expect(JSON.stringify(to(nearId))).not.toContain("secret text"); // the text is only ever sent by /open
+    expect(JSON.stringify(to(nearId))).not.toContain("secret text");
     expect(to(farId)).toEqual([]);
   });
 
@@ -265,9 +258,9 @@ describe("notify: note_gone (A-10)", () => {
     const consumed = { ...note, status: "consumed" as const };
     await notify(
       stream(
-        record("MODIFY", note, { ...note, text: "edited" }), // still active
-        record("MODIFY", consumed, { ...consumed, consumedAt: "x" }), // still gone
-        record("REMOVE", consumed, undefined), // was already gone
+        record("MODIFY", note, { ...note, text: "edited" }),
+        record("MODIFY", consumed, { ...consumed, consumedAt: "x" }),
+        record("REMOVE", consumed, undefined),
         { eventName: "INSERT", dynamodb: { NewImage: marshall({ PK: `USER#${reader.username}`, SK: "PROFILE" }) as any } },
       ),
     );

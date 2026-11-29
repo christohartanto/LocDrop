@@ -1,5 +1,4 @@
-// SHARED (Phase 0a). Local-only Express server: turns HTTP requests into API Gateway v2 events
-// and calls the real Lambda handlers. Not deployed.
+// Local-only: turns HTTP requests into API Gateway events and calls the real Lambda handlers.
 
 import { randomUUID } from "node:crypto";
 import { DescribeTableCommand } from "@aws-sdk/client-dynamodb";
@@ -109,7 +108,6 @@ const server = app.listen(PORT, async () => {
   }
 });
 
-// Live pop-ups: WebSocket on the same port (ws://localhost:PORT/?token=...) + DynamoDB Local stream → notify.
 attachRealtime(server, LOG);
 
 server.on("error", (err: NodeJS.ErrnoException) => {

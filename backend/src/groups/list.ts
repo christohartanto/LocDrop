@@ -1,6 +1,3 @@
-// OWNER: Vincent. A-4. Contract: api.md -> GET /groups
-// My memberships are the USER#<me> items whose sort key starts with GROUP#: one Query, sorted by name.
-
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";

@@ -1,7 +1,3 @@
-// OWNER: Vincent. A-9. WebSocket "location" route: { "action": "location", "lat": ..., "lng": ... }
-// Saves where the phone is, so notify knows which connections are near a new note.
-// Invalid messages are ignored (400); there's no reply on success.
-
 import { z } from "zod";
 import { updateLocation } from "./connections";
 import type { WsHandler } from "./ws-events";

@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). DynamoDB client + transaction helper with retry on TransactionConflict.
-
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import {
   DynamoDBDocumentClient,
@@ -24,7 +22,6 @@ export const ddb = DynamoDBDocumentClient.from(client, {
 
 export type TransactItem = NonNullable<TransactWriteCommandInput["TransactItems"]>[number];
 
-/** A transaction was cancelled for a definite reason (e.g. a condition failed). One reason code per item. */
 export class TransactionFailed extends Error {
   constructor(public reasons: string[]) {
     super(`Transaction cancelled: [${reasons.join(", ")}]`);
@@ -42,11 +39,7 @@ function reasonsOf(err: unknown): string[] | null {
   return (e.CancellationReasons ?? []).map((r) => r?.Code ?? "None");
 }
 
-/**
- * Run a DynamoDB transaction.
- * - Any ConditionalCheckFailed → throws TransactionFailed(reasons) immediately.
- * - Only TransactionConflict (another transaction touched the same item) → retry with random backoff.
- */
+// A failed condition throws at once; only TransactionConflict is retried, with random backoff.
 export async function transactWrite(
   items: TransactItem[],
   opts: { maxAttempts?: number } = {},
@@ -73,12 +66,10 @@ export async function transactWrite(
   throw lastErr;
 }
 
-/** True if the transaction failed because the condition on item `index` failed. */
 export function isConditionFailedAt(err: unknown, index: number): boolean {
   return err instanceof TransactionFailed && err.reasons[index] === "ConditionalCheckFailed";
 }
 
-/** True for a single-item write (Put/Update/Delete) whose ConditionExpression failed. */
 export function isConditionalCheckFailed(err: unknown): boolean {
   return (err as { name?: string })?.name === "ConditionalCheckFailedException";
 }

@@ -1,5 +1,4 @@
-// OWNER: Vincent. A-9. The bits of API Gateway's WebSocket event we use (aws-lambda's own types for
-// $connect leave out queryStringParameters, so we describe the shape here).
+// aws-lambda's $connect type lacks queryStringParameters, so the shape is described here.
 
 export interface WsEvent {
   requestContext: { connectionId: string; routeKey: string };

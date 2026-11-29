@@ -1,6 +1,5 @@
-// OWNER: Wendy. B-7 benchmark: 20 readers open the same "delete after first read" note at the same moment.
-// Expected every run: exactly 1 reader gets the text, 19 get 410 NOTE_GONE, author's slot released exactly once.
-// Needs the API running: npm run dev:api:quiet
+// B-7: 20 readers open the same "delete after first read" note at once; exactly one may get the text.
+// Needs the local API (npm run dev:api:quiet).
 
 import { config } from "../../src/shared/config";
 import { offsetMeters } from "../../src/shared/geo";
@@ -24,7 +23,6 @@ for (let run = 1; run <= RUNS; run++) {
   const started = performance.now();
   const results = await Promise.all(
     readers.map((r, i) => {
-      // each reader stands within 5 m of the note
       const pos = offsetMeters(center.lat, center.lng, (i % 5) - 2, Math.floor(i / 5) - 2);
       return request("POST", `/notes/${note.id}/open`, { token: r.token, body: pos });
     }),

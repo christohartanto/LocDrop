@@ -11,7 +11,7 @@ import { GroupsPage } from "./pages/GroupsPage";
 import { MyNotesPage } from "./pages/MyNotesPage";
 import { NotePage } from "./pages/NotePage";
 
-// The map library is big, so it is only downloaded after login.
+// The map library is big, so it's only downloaded after login.
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 
 export function App() {

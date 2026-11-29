@@ -1,7 +1,3 @@
-// OWNER: Vincent. A-4. Contract: api.md -> POST /groups/join
-// Look the code up directly (JOINCODE#<code>), then add a membership item.
-// Joining a group you're already in is fine: 200, and your original join time is kept.
-
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";

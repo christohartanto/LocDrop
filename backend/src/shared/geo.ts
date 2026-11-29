@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Geohash + distance helpers.
-
 import ngeohash from "ngeohash";
 import { config } from "./config";
 
@@ -10,7 +8,6 @@ export function encode(lat: number, lng: number, precision = config.geohashPreci
   return ngeohash.encode(lat, lng, precision);
 }
 
-/** The caller's own cell plus its 8 neighbours (9 unique cells). */
 export function cellsToSearch(lat: number, lng: number): string[] {
   const own = encode(lat, lng);
   return [...new Set([own, ...ngeohash.neighbors(own)])];
@@ -21,7 +18,6 @@ export function cellBounds(geohash: string): { minLat: number; minLng: number; m
   return { minLat, minLng, maxLat, maxLng };
 }
 
-/** Haversine distance in metres. */
 export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
@@ -29,11 +25,7 @@ export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-export function isValidLatLng(lat: number, lng: number): boolean {
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
-}
-
-/** Move a point by metres north/east (small distances only). */
+// Small distances only.
 export function offsetMeters(lat: number, lng: number, northM: number, eastM: number): { lat: number; lng: number } {
   const dLat = northM / 111_320;
   const dLng = eastM / (111_320 * Math.cos(toRad(lat)));

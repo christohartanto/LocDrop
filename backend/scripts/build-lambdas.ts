@@ -1,6 +1,4 @@
-// SHARED (S-3). Bundles every deployed handler into .aws-build/<Name>/index.js (one self-contained
-// CommonJS file per Lambda, all npm packages included) and checks template.yaml / routes.ts agree.
-// Usage: npm run build:lambdas
+// Bundles each handler into .aws-build/<Name>/index.js and checks template.yaml and routes.ts agree.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -12,7 +10,6 @@ import { isHttp, lambdas } from "./lambdas";
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outRoot = path.join(backendDir, ".aws-build");
 
-// 1. Consistency checks, so a new endpoint can't be forgotten in AWS.
 const template = readFileSync(path.join(backendDir, "template.yaml"), "utf8");
 const problems: string[] = [];
 for (const r of routes.filter((r) => !r.devOnly)) {
@@ -29,7 +26,6 @@ if (problems.length) {
   process.exit(1);
 }
 
-// 2. Bundle.
 rmSync(outRoot, { recursive: true, force: true });
 const started = performance.now();
 await Promise.all(
@@ -46,8 +42,7 @@ await Promise.all(
       legalComments: "none",
       logLevel: "warning",
     }).then(() =>
-      // backend/package.json says "type": "module"; this marks each bundle as CommonJS explicitly,
-      // so it loads the same way locally and on Lambda.
+      // package.json says "type": "module"; mark each bundle as CommonJS.
       writeFileSync(path.join(outRoot, l.name, "package.json"), JSON.stringify({ type: "commonjs" }) + "\n"),
     ),
   ),

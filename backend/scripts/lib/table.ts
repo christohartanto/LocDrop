@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Table definition (see docs/data-model.md).
-
 import {
   CreateTableCommand,
   DeleteTableCommand,

@@ -295,7 +295,6 @@ button.chip { cursor: pointer; }
 .auth__title { margin: 0 0 2px; text-align: center; font-size: 24px; }
 .auth__lead { margin: 0 0 18px; text-align: center; color: var(--muted); }
 .auth__switch { margin: 16px 0 0; text-align: center; color: var(--muted); }
-.auth__demo { margin: 8px 0 0; text-align: center; color: var(--faint); font-size: 13px; }
 .auth .btn--primary { margin-top: 6px; }
 
 .scene { position: fixed; inset: 0; z-index: 0; background: linear-gradient(#6fcdf7 0%, var(--sky) 38%, #d6f5ff 70%); overflow: hidden; }
@@ -370,7 +369,7 @@ button.chip { cursor: pointer; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + 60px); transform: translate(-50%, 20px); z-index: 40; padding: 11px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; box-shadow: var(--shadow-float); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; white-space: nowrap; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Dev location panel (FE-11) ---------- */
+/* ---------- Dev location panel ---------- */
 .dev { position: fixed; left: max(12px, calc(50% - 228px)); bottom: calc(var(--tabbar-h) + 26px); z-index: 35; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .shell--map ~ .dev { left: auto; bottom: auto; right: max(12px, calc(50% - 228px)); top: 122px; flex-direction: column-reverse; align-items: flex-end; }
 .dev__fab { padding: 7px 12px; border-radius: 999px; border: 2px dashed var(--faint); background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
@@ -385,7 +384,7 @@ button.chip { cursor: pointer; }
 .dev__hint { font-size: 12px; color: var(--faint); }
 .auth ~ .dev { top: auto; bottom: 16px; right: auto; left: 12px; flex-direction: column; align-items: flex-start; }
 
-/* ---------- Live pop-ups (FE-10) ---------- */
+/* ---------- Live pop-ups ---------- */
 .livepop {
   position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 40;
   width: calc(100% - 24px); max-width: 456px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px;
@@ -460,7 +459,7 @@ button.chip { cursor: pointer; }
 .stamp--recalled { color: var(--faint); }
 .mynote__text { padding-right: 110px; }
 
-/* ---------- Groups (FE-8) ---------- */
+/* ---------- Groups ---------- */
 .groupforms { display: grid; gap: 12px; }
 .groupform { padding: 14px 16px 2px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
 .groupform .hint { margin-top: -4px; }

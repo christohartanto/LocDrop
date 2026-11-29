@@ -1,8 +1,3 @@
-// OWNER: Vincent. A-4. Contract: api.md -> POST /groups
-// One transaction writes the group, its join code, and the creator's membership.
-// The join-code item has a uniqueness condition, so two groups can never share a code;
-// on the (very rare) collision we pick a new code and try again.
-
 import { randomUUID } from "node:crypto";
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";

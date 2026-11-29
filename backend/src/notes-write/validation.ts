@@ -1,5 +1,3 @@
-// OWNER: Vincent. Input rules for POST /notes (api.md "Validation rules"). Shared by create and create-naive.
-
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { config } from "../shared/config";
@@ -24,7 +22,6 @@ export const CreateNoteBody = z
 
 export type CreateNoteInput = z.infer<typeof CreateNoteBody>;
 
-/** Build the full DynamoDB item for a new, active note. */
 export function buildNote(author: string, input: CreateNoteInput): NoteItem {
   const id = randomUUID();
   const createdAt = new Date().toISOString();

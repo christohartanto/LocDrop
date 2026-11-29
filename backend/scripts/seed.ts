@@ -1,4 +1,4 @@
-// SHARED (Phase 0a). Demo data from api.md ("Demo data"). Safe to run repeatedly (fixed ids, overwrites).
+// Demo data from api.md. Safe to rerun (fixed ids, overwrites).
 
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { hashPassword } from "../src/shared/auth";
