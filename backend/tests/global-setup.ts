@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Recreates the LocDropTest table before the test run.
-
 export default async function setup() {
   process.env.TABLE_NAME = "LocDropTest";
   const { createTable } = await import("../scripts/lib/table");

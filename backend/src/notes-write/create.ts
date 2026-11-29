@@ -1,8 +1,4 @@
-// OWNER: Vincent. A-6. Contract: api.md -> POST /notes
-// The slot reservation and the note write happen in ONE DynamoDB transaction:
-//   [ reserveSlot(author)  — only succeeds if activeNoteCount < N,
-//     Put note             — only if the id is new ]
-// Either both happen or neither does, so the N-note limit holds even under many simultaneous requests.
+// Slot reservation and note write in one transaction, so the N-note limit holds under concurrency.
 
 import { withAuth } from "../shared/auth";
 import { config } from "../shared/config";

@@ -40,12 +40,12 @@ describe("POST /groups (A-4)", () => {
   it("a join code that's already taken → picks a new one", async () => {
     const u = await createUser(uniqueName("gcol"));
     const first = await newGroup(u.token, "first");
-    vi.mocked(newJoinCode).mockReturnValueOnce(first.joinCode); // collides with the first group's code
+    vi.mocked(newJoinCode).mockReturnValueOnce(first.joinCode);
     const second = await newGroup(u.token, "second");
     expect(second.joinCode).not.toBe(first.joinCode);
 
     const code = await ddb.send(new GetCommand({ TableName: config.tableName, Key: joinCodeKey(first.joinCode) }));
-    expect(code.Item?.groupId).toBe(first.groupId); // the first group's code still points at it
+    expect(code.Item?.groupId).toBe(first.groupId);
   });
 
   it.each([
@@ -142,7 +142,7 @@ describe("GET /groups (A-4)", () => {
     await newGroup(me.token);
     const res = parse(await listGroups(makeEvent({ token: me.token })));
     expect(res.body.groups).toHaveLength(1);
-    expect(await getUser(me.username)).toBeDefined(); // profile item untouched
+    expect(await getUser(me.username)).toBeDefined();
   });
 
   it("no token → 401", async () => {
@@ -159,7 +159,6 @@ describe("group notes end to end (A-4 + A-6 + B-3)", () => {
     const g = await newGroup(author.token);
     await joinGroup(makeEvent({ token: member.token, body: { joinCode: g.joinCode } }));
 
-    // outsider can't write into the group
     const denied = parse(
       await createNote(makeEvent({ token: outsider.token, body: noteBody({ ...spot, visibility: "group", groupId: g.groupId }) })),
     );
@@ -167,7 +166,6 @@ describe("group notes end to end (A-4 + A-6 + B-3)", () => {
     expect(denied.body.error.code).toBe("NOT_GROUP_MEMBER");
     expect((await getUser(outsider.username))?.activeNoteCount).toBe(0);
 
-    // member of the group can
     const created = parse(
       await createNote(makeEvent({ token: author.token, body: noteBody({ ...spot, visibility: "group", groupId: g.groupId, text: "group secret" }) })),
     );

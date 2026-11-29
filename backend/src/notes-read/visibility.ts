@@ -1,5 +1,3 @@
-// OWNER: Wendy. B-3. Who may see a note (api.md: public, OR written by the caller, OR group member).
-
 import { isMember } from "../groups/membership";
 import type { NoteItem } from "../shared/model";
 

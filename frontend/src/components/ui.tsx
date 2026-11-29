@@ -1,5 +1,3 @@
-// Small reusable UI pieces.
-
 import type { ReactNode } from "react";
 import { InfoIcon } from "./icons";
 

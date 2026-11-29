@@ -28,7 +28,7 @@ describe("DELETE /notes/{id} recall (B-6)", () => {
 
   it("recall twice → second is 410 NOTE_GONE; slot released only once", async () => {
     const author = await createUser(uniqueName("auth"));
-    await createNoteDirect(author.username, { ...freshSpot() }); // keeps count at 1 after the recall
+    await createNoteDirect(author.username, { ...freshSpot() });
     const note = await createNoteDirect(author.username, { ...freshSpot() });
     expect((await recall(makeEvent({ token: author.token, id: note.id }))).statusCode).toBe(204);
     const again = parse(await recall(makeEvent({ token: author.token, id: note.id })));

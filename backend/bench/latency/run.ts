@@ -1,8 +1,4 @@
-// OWNER: Vincent. L-1: p50 / p95 latency for every implemented endpoint, measured over HTTP against
-// the local API (Express → Lambda handlers → DynamoDB Local). Sequential requests, 10 warm-up calls each.
-// Also live pop-ups (A-10): time from POST /notes until note_nearby arrives on a connected WebSocket,
-// and from DELETE until note_gone arrives.
-// Needs the API running: npm run dev:api:quiet
+// L-1: p50/p95 latency per endpoint over HTTP, plus live pop-up delivery time. Needs the local API.
 
 import { config } from "../../src/shared/config";
 import { offsetMeters } from "../../src/shared/geo";
@@ -19,12 +15,11 @@ type Call = () => Promise<{ status: number; ms: number }>;
 interface Spec {
   endpoint: string;
   n: number;
-  prepare: (count: number) => Promise<Call[]>; // one call per sample (+ warm-up)
+  prepare: (count: number) => Promise<Call[]>;
 }
 
 await ensureServer();
 
-// a user with notes around a fresh spot, so nearby/open have realistic work to do
 const spot = offsetMeters(c.lat, c.lng, 5_000, 5_000);
 const reader = await createUser(uniqueName("latr"));
 const noteAuthor = await createUser(uniqueName("lata"));
@@ -65,13 +60,13 @@ const specs: Spec[] = [
       return joiners.map((u) => () => request("POST", "/groups/join", { token: u.token, body: { joinCode: res.joinCode } }));
     },
   },
-  // reader is in ~210 groups by now (POST /groups above), a realistic worst case for one Query
+  // By now the reader is in ~210 groups: a worst case for one Query.
   { endpoint: "GET /groups", n: 200, prepare: async (k) => Array.from({ length: k }, () => () => request("GET", "/groups", { token: reader.token })) },
   {
     endpoint: "POST /notes",
     n: 200,
     prepare: async (k) => {
-      // 5 notes per user so we never hit the N = 5 limit
+      // 5 notes per user, so the N = 5 limit is never hit.
       const users = await Promise.all(Array.from({ length: Math.ceil(k / 5) }, () => createUser(uniqueName("latw"))));
       return Array.from({ length: k }, (_, i) => () => request("POST", "/notes", { token: users[Math.floor(i / 5)].token, body: noteBody }));
     },
@@ -112,26 +107,19 @@ for (const spec of specs) {
   const calls = await spec.prepare(spec.n + WARMUP);
   const ms: number[] = [];
   let errors = 0;
-  let notImplemented = false;
   for (let i = 0; i < calls.length; i++) {
     const r = await calls[i]();
-    if (r.status === 501) notImplemented = true;
     if (i < WARMUP) continue;
     if (r.status >= 400) errors++;
     ms.push(r.ms);
     samples.push({ endpoint: spec.endpoint, i: i - WARMUP + 1, status: r.status, ms: Math.round(r.ms * 100) / 100 });
-  }
-  if (notImplemented) {
-    summary.push({ endpoint: spec.endpoint, n: "-", "p50 ms": "not implemented", "p95 ms": "-", "mean ms": "-", "max ms": "-", errors: "-" });
-    console.log(`${spec.endpoint.padEnd(24)} not implemented (501)`);
-    continue;
   }
   const s = summarize(ms);
   summary.push({ endpoint: spec.endpoint, n: s.n, "p50 ms": s.p50, "p95 ms": s.p95, "mean ms": s.mean, "max ms": s.max, errors });
   console.log(`${spec.endpoint.padEnd(24)} n=${s.n} p50=${s.p50} ms p95=${s.p95} ms errors=${errors}`);
 }
 
-// ---------------------------------------------------------------- live pop-ups (A-10)
+// Live pop-ups (A-10)
 const POPUP_N = 50;
 const popSpot = offsetMeters(c.lat, c.lng, -5_000, 5_000);
 const popReader = await createUser(uniqueName("latp"));
@@ -165,7 +153,6 @@ const nearbyMs: number[] = [];
 const goneMs: number[] = [];
 let popErrors = 0;
 for (let i = 0; i < POPUP_N + 3; i++) {
-  // drop a note 20 m from the reader and time the pop-up
   const started = performance.now();
   const created = await request("POST", "/notes", {
     token: popAuthor.token,
@@ -173,12 +160,11 @@ for (let i = 0; i < POPUP_N + 3; i++) {
   });
   const id = created.body?.id as string;
   const arrived = await waitFor((m) => m.type === "note_nearby" && m.note?.id === id).catch(() => null);
-  // recall it (frees the slot) and time the removal
   const recallStarted = performance.now();
   const gone = waitFor((m) => m.type === "note_gone" && m.id === id).catch(() => null);
   await request("DELETE", `/notes/${id}`, { token: popAuthor.token });
   const goneAt = await gone;
-  if (i < 3) continue; // warm-up
+  if (i < 3) continue;
   if (arrived === null || goneAt === null) popErrors++;
   if (arrived !== null) {
     nearbyMs.push(arrived - started);

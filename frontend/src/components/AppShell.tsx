@@ -1,6 +1,3 @@
-// Game HUD for logged-in screens: logo + "x / N notes" pouch (FE-6) on top, and the bottom
-// action bar (Map / big Drop button / My notes). The Groups screen opens from the top bar. On the map screen the HUD floats over the map.
-
 import type { ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../auth/session";

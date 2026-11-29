@@ -1,5 +1,3 @@
-// OWNER: Vincent. Helpers for slice A tests.
-
 import type { Event } from "../../src/shared/http";
 
 export function makeEvent(opts: { token?: string; body?: unknown; rawBody?: string } = {}): Event {

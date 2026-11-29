@@ -1,5 +1,4 @@
-// Small geo helpers for the UI (dev location presets, mock server, "moved > 20 m" checks).
-// The real distance rule lives on the server; the UI never filters notes by distance.
+// Distance rules live on the server; the UI never filters notes by distance.
 
 const toRad = (d: number) => (d * Math.PI) / 180;
 
@@ -14,5 +13,4 @@ export function offsetMeters(lat: number, lng: number, northM: number, eastM: nu
   return { lat: lat + northM / 111_320, lng: lng + eastM / (111_320 * Math.cos(toRad(lat))) };
 }
 
-/** Same demo center as api.md / backend seed. */
 export const DEMO_CENTER = { lat: 22.69, lng: 114.21 };

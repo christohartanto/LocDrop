@@ -1,5 +1,4 @@
-// OWNER: Wendy. B-5. First-reader rule: exactly one reader wins a "delete after first read" note.
-// The note's status change and the author's slot release happen in ONE transaction.
+// Status change and slot release in one transaction, so exactly one reader wins.
 
 import { config } from "../shared/config";
 import { isConditionFailedAt, transactWrite } from "../shared/db";
@@ -8,7 +7,6 @@ import { noteKey } from "../shared/keys";
 import type { NoteItem } from "../shared/model";
 import { releaseSlot } from "../slots";
 
-/** Marks the note consumed by `reader`. Throws 410 NOTE_GONE if someone else got there first. */
 export async function consumeNote(note: NoteItem, reader: string): Promise<void> {
   try {
     await transactWrite([

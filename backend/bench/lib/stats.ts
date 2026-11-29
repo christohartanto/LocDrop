@@ -1,6 +1,4 @@
-// SHARED (Phase 0a). Small statistics helpers.
-
-/** Nearest-rank percentile (p in 0..100). */
+// Nearest-rank percentile (p in 0..100).
 export function percentile(values: number[], p: number): number {
   if (values.length === 0) return NaN;
   const sorted = [...values].sort((a, b) => a - b);
@@ -23,7 +21,7 @@ export function summarize(values: number[]) {
   };
 }
 
-/** Deterministic random numbers in [0, 1) (mulberry32). */
+// Seeded random numbers in [0, 1) (mulberry32).
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {

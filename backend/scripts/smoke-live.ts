@@ -1,11 +1,5 @@
-// SHARED (A-9 / A-10). End-to-end check of live pop-ups over the real network path:
-// two new users; B connects a WebSocket and sends a location; A drops a note next to B → B must get
-// note_nearby; A recalls it → B must get note_gone. Also checks a bad token is refused.
-// Usage:
-//   local:  npm run smoke:live                                  (needs npm run dev:api)
-//   AWS:    npm run smoke:live -- --aws                         (reads backend/.aws-build/outputs.json)
-//   or set API_URL and WS_URL yourself.
-// It recalls its note and reuses two fixed test accounts (live_check_a, live_check_b), so it leaves nothing new behind.
+// End-to-end live pop-up check: B connects, A drops a note next to B (note_nearby), then recalls it
+// (note_gone). Local: npm run smoke:live (needs dev:api). AWS: npm run smoke:live -- --aws
 
 import { readFileSync } from "node:fs";
 import WebSocket from "ws";
@@ -32,7 +26,7 @@ async function call(method: string, path: string, token?: string, body?: unknown
   return { status: res.status, json: text ? JSON.parse(text) : null };
 }
 
-// Two fixed test accounts, reused on every run (registered the first time), so runs don't pile up users.
+// Two fixed test accounts, reused on every run.
 const PASSWORD = "live-check-only";
 async function testUser(username: string) {
   let r = await call("POST", "/auth/login", undefined, { username, password: PASSWORD });
@@ -69,7 +63,6 @@ function nextMessage(ws: WebSocket, match: (m: any) => boolean): Promise<any> {
 
 console.log(`Live pop-up check: API ${API_URL}\n                   WS  ${WS_URL}\n`);
 
-// a random spot far from demo data, so real users never see the test note
 const spot = { lat: -50 + Math.random() * 10, lng: -150 + Math.random() * 10 };
 
 try {
@@ -86,13 +79,13 @@ try {
   const ws = await open(reader.token);
   report(true, "reader connects with a login token");
   ws.send(JSON.stringify({ action: "location", ...spot }));
-  await new Promise((r) => setTimeout(r, 1500)); // let the location land before the note does
+  await new Promise((r) => setTimeout(r, 1500));
 
   const started = Date.now();
   const nearbyMsg = nextMessage(ws, (m) => m.type === "note_nearby");
   const created = await call("POST", "/notes", author.token, {
     text: "live pop-up check",
-    lat: spot.lat + 0.0002, // ~22 m north
+    lat: spot.lat + 0.0002,
     lng: spot.lng,
     visibility: "public",
     anonymous: false,

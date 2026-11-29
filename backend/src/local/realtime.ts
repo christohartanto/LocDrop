@@ -1,9 +1,4 @@
-// SHARED (A-9 / A-10, local only). Live pop-ups on the local dev server, without AWS:
-//  - WebSocket on the same port as the API (ws://localhost:3000/?token=...), calling the same
-//    connect / location / disconnect handlers that API Gateway calls on AWS
-//  - a loop that reads DynamoDB Local's stream and hands note changes to the same notify handler
-//    that the DynamoDB Stream trigger calls on AWS
-// Not deployed.
+// Local-only stand-in for the API Gateway WebSocket API and the DynamoDB Stream trigger.
 
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
@@ -72,7 +67,6 @@ export function attachRealtime(server: Server, log: boolean): void {
   void pollStream(log);
 }
 
-/** Reads the table's stream from DynamoDB Local and calls notify, like the Lambda trigger on AWS. */
 async function pollStream(log: boolean): Promise<never> {
   const streams = new DynamoDBStreamsClient({
     endpoint: config.dynamoEndpoint,
@@ -80,7 +74,7 @@ async function pollStream(log: boolean): Promise<never> {
     credentials: { accessKeyId: "local", secretAccessKey: "local" },
   });
   let streamArn: string | undefined;
-  const iterators = new Map<string, string>(); // shardId → next iterator
+  const iterators = new Map<string, string>();
   const seen = new Set<string>();
   let lastDiscovery = 0;
   let firstDiscovery = true;
@@ -118,7 +112,7 @@ async function pollStream(log: boolean): Promise<never> {
       for (const [shardId, iterator] of iterators) {
         const r = await streams.send(new GetRecordsCommand({ ShardIterator: iterator }));
         if (r.NextShardIterator) iterators.set(shardId, r.NextShardIterator);
-        else iterators.delete(shardId); // shard closed
+        else iterators.delete(shardId);
         const notes = (r.Records ?? []).filter((x: _Record) => x.dynamodb?.Keys?.PK?.S?.startsWith("NOTE#"));
         if (notes.length) {
           if (log) console.log(`stream: ${notes.length} note change(s) → notify`);
@@ -129,7 +123,7 @@ async function pollStream(log: boolean): Promise<never> {
     } catch (err) {
       if (!warned) console.warn(`⚠ live pop-ups: can't read the table stream yet (${(err as Error).message}); retrying`);
       warned = true;
-      streamArn = undefined; // e.g. the table was reset: look it up again
+      streamArn = undefined;
       await sleep(3000);
     }
     await sleep(400);

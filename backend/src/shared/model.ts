@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Database item types and mappers to API types.
-
 import type { Group, MyNote, NoteDetail, NoteStatus, NoteSummary, Visibility } from "./api-types";
 
 export interface UserItem {
@@ -69,9 +67,7 @@ export function toNoteDetail(n: NoteItem, distanceM: number, consumedByThisRead:
   return { ...toNoteSummary(n, distanceM), text: n.text, consumedByThisRead };
 }
 
-// Groups (A-4). Group names never change after creation, so copying the name onto the
-// join-code and membership items is safe and saves a read on join and list.
-
+// Group names never change, so they are copied onto join-code and membership items.
 export interface GroupItem {
   PK: string; // GROUP#<groupId>
   SK: "META";
@@ -104,7 +100,6 @@ export function toGroup(g: { groupId: string; name: string; joinCode: string }):
   return { groupId: g.groupId, name: g.name, joinCode: g.joinCode };
 }
 
-// Live pop-ups (A-9).
 export interface ConnectionItem {
   PK: string; // CONN#<connectionId>
   SK: "META";
@@ -112,9 +107,9 @@ export interface ConnectionItem {
   username: string;
   connectedAt: string;
   expiresAt: number; // epoch seconds; DynamoDB TTL removes connections whose $disconnect never arrived
-  lat?: number; // set by the first "location" message
+  lat?: number;
   lng?: number;
   geohash?: string;
   gsi1pk?: string; // WSCELL#<geohash7>, only once the location is known
-  gsi1sk?: string; // connectionId
+  gsi1sk?: string;
 }

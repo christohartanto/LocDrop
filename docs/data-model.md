@@ -1,6 +1,6 @@
-# LocDrop data model (DynamoDB, single table)
+# Data model (DynamoDB, single table)
 
-SHARED, frozen after Phase 0a. Code: `backend/src/shared/keys.ts`, `backend/src/shared/model.ts`, `backend/scripts/lib/table.ts`.
+Code: `backend/src/shared/keys.ts`, `backend/src/shared/model.ts`, `backend/scripts/lib/table.ts`.
 
 - **Table:** `LocDrop` (override with `TABLE_NAME`; tests use `LocDropTest`, B-8 uses `LocDropBench`).
 - **Billing:** on-demand.
@@ -26,15 +26,10 @@ SHARED, frozen after Phase 0a. Code: `backend/src/shared/keys.ts`, `backend/src/
 | `GSI1` (geo) | `gsi1pk = CELL#<geohash7>` | `gsi1sk = <createdAt>#<id>` | **Sparse:** only active notes. Consume and recall `REMOVE gsi1pk, gsi1sk`. Also holds WebSocket connections under `WSCELL#<geohash7>` (sort key = connection id), so they never mix with notes |
 | `GSI2` (author) | `gsi2pk = AUTHOR#<username>` | `gsi2sk = <createdAt>` | All of an author's notes, any status |
 
-## Who writes what
+## Invariants
 
-| Attribute | Written by |
-|---|---|
-| User item | Vincent (register) |
-| `activeNoteCount` | **Only** `slots/index.ts` (`reserveSlot` / `releaseSlot`) |
-| Group, join code and membership items | Vincent (`groups/`) |
-| Note item at creation | Vincent (`POST /notes`) |
-| `status`, `consumed*`, `recalledAt`, removing `gsi1*` | **Only** Wendy (`notes-lifecycle/`) |
+- `activeNoteCount` is changed **only** by `slots/index.ts`, always in the same transaction as the note change.
+- A note's `status`, `consumed*`, `recalledAt` and the removal of `gsi1*` are written **only** by `notes-lifecycle/`.
 
 ## Access patterns
 
@@ -55,7 +50,7 @@ SHARED, frozen after Phase 0a. Code: `backend/src/shared/keys.ts`, `backend/src/
 | Consume (first reader) | `TransactWrite [ Update NOTE#id (SET status=consumed…, REMOVE gsi1pk, gsi1sk; cond status = active), Update USER#author (ADD -1, cond > 0) ]` |
 | Recall | `TransactWrite [ Update NOTE#id (SET status=recalled…, REMOVE gsi1*; cond status = active AND authorUsername = caller), Update USER#author (ADD -1, cond > 0) ]` |
 
-Transactions go through `transactWrite()` in `shared/db.ts`, which retries when DynamoDB cancels because of a `TransactionConflict` (two transactions touching the same item at once).
+`transactWrite()` in `shared/db.ts` retries a transaction only when DynamoDB cancels it for a `TransactionConflict`.
 
 ## Why geohash precision 7
 

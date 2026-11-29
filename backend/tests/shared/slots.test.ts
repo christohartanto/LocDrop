@@ -1,5 +1,3 @@
-// Needs DynamoDB Local. Proves conditional writes + transaction retry behave correctly under concurrency.
-
 import { describe, expect, it } from "vitest";
 import { createUser, getUser, uniqueName } from "../../bench/lib/fixtures";
 import { config } from "../../src/shared/config";

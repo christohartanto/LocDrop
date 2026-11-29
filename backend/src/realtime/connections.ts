@@ -1,5 +1,3 @@
-// OWNER: Vincent. A-9 / A-10. Saving WebSocket connections and finding the ones near a note.
-
 import { DeleteCommand, PutCommand, QueryCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { config } from "../shared/config";
 import { ddb, isConditionalCheckFailed } from "../shared/db";
@@ -21,7 +19,6 @@ export async function saveConnection(connectionId: string, username: string): Pr
   await ddb.send(new PutCommand({ TableName: config.tableName, Item: item }));
 }
 
-/** Returns false if the connection is unknown (already disconnected or expired). */
 export async function updateLocation(connectionId: string, lat: number, lng: number): Promise<boolean> {
   const geohash = encode(lat, lng);
   try {
@@ -52,7 +49,6 @@ export async function deleteConnection(connectionId: string): Promise<void> {
   await ddb.send(new DeleteCommand({ TableName: config.tableName, Key: connKey(connectionId) }));
 }
 
-/** Live connections whose last location is in the note's cell or one of its 8 neighbours. */
 export async function connectionsNear(lat: number, lng: number): Promise<ConnectionItem[]> {
   const now = Math.floor(Date.now() / 1000);
   const perCell = await Promise.all(

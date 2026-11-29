@@ -1,6 +1,3 @@
-// FE-10: the "New note nearby!" banner. Shows on any screen when a note_nearby arrives;
-// "See it" opens the map with that pin selected. Hides itself after a few seconds.
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { NoteSummary } from "../api/types";

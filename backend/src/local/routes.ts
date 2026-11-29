@@ -1,10 +1,8 @@
-// SHARED (Phase 0a). Route table: API Gateway route → handler file. Same mapping goes into template.yaml later.
-
 import type { Handler } from "../shared/http";
 
 export interface Route {
   method: "GET" | "POST" | "DELETE";
-  path: string; // API Gateway style, e.g. /notes/{id}/open
+  path: string;
   devOnly?: boolean;
   load: () => Promise<{ handler: Handler }>;
 }

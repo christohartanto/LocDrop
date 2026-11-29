@@ -1,5 +1,3 @@
-// Inline SVG icons (no icon library needed).
-
 type P = { size?: number };
 const base = (size = 22) => ({
   width: size,

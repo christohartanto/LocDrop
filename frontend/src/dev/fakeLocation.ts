@@ -1,6 +1,3 @@
-// FE-11: dev-only fake location, so we can test without walking around.
-// A tiny store that components subscribe to with useSyncExternalStore.
-
 import { useSyncExternalStore } from "react";
 import { readStorage, writeStorage } from "../lib/storage";
 

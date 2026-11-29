@@ -1,5 +1,3 @@
-// OWNER: Wendy. B-1/B-2/B-3. Contract: api.md -> GET /notes/nearby?lat=..&lng=..
-
 import { z } from "zod";
 import { withAuth } from "../shared/auth";
 import { json, parseQuery } from "../shared/http";

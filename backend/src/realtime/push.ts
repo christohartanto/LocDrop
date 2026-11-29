@@ -1,6 +1,4 @@
-// OWNER: Vincent. A-10. Sending one message down one WebSocket connection.
-// On AWS this posts through API Gateway's management API. The local dev server and the tests swap in
-// their own sender with setSender().
+// The local dev server and the tests swap in their own sender.
 
 import {
   ApiGatewayManagementApiClient,
@@ -9,7 +7,6 @@ import {
 } from "@aws-sdk/client-apigatewaymanagementapi";
 import { config } from "../shared/config";
 
-/** "gone" = the phone is no longer connected; the caller should forget the connection. */
 export type SendResult = "sent" | "gone";
 export type Sender = (connectionId: string, message: unknown) => Promise<SendResult>;
 

@@ -1,7 +1,3 @@
-// OWNER: Vincent. A-1. Contract: api.md -> POST /auth/register
-// Username + password only (no email). The username is the user's id, so it must be unique:
-// a conditional Put (attribute_not_exists) makes "two people register the same name at once" safe.
-
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { hashPassword, signToken } from "../shared/auth";
 import { config } from "../shared/config";

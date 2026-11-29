@@ -1,5 +1,4 @@
-// OWNER: Wendy. B-4 + B-5. Contract: api.md -> POST /notes/{id}/open
-// Check order (api.md): body → exists & visible (404) → active (410) → in range (403) → burn-on-read (B-5).
+// Check order follows api.md: visible (404) → active (410) → in range (403) → first reader.
 
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { z } from "zod";
@@ -34,7 +33,7 @@ export const handler = withAuth(async (event, user) => {
   }
 
   if (note.burnOnRead && note.authorUsername !== user.username) {
-    await consumeNote(note, user.username); // throws 410 if another reader won
+    await consumeNote(note, user.username);
     return json(200, toNoteDetail(note, d, true));
   }
   return json(200, toNoteDetail(note, d, false));

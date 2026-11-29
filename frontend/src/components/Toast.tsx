@@ -1,5 +1,3 @@
-// Tiny toast ("Note dropped!") shown at the bottom for a few seconds.
-
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 const ToastContext = createContext<(msg: string) => void>(() => {});

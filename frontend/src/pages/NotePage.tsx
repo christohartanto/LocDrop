@@ -1,6 +1,3 @@
-// FE-4: open a note. Sends my CURRENT location; shows only what the server returns.
-// "Delete after first read" notes get a confirm step so nobody burns one by accident.
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
@@ -21,16 +18,15 @@ type View =
 export function NotePage() {
   const { id = "" } = useParams();
   const passedSummary = (useLocation().state as { summary?: NoteSummary } | null)?.summary;
-  // Opened from a direct link (no summary from the map): look the note up in "nearby" first, so a
-  // "delete after first read" note still asks "Read it now?" instead of burning on page load.
+  // Opened from a link (no summary from the map): look it up first, so a burn note still asks to confirm.
   const [summary, setSummary] = useState<NoteSummary | undefined>(passedSummary);
   const [checked, setChecked] = useState(!!passedSummary);
   const navigate = useNavigate();
   const geo = useGeolocation();
   const { refreshMe } = useSession();
   const [view, setView] = useState<View>(passedSummary?.burnOnRead ? { kind: "confirm" } : { kind: "opening" });
-  const started = useRef(false); // the automatic open has happened (or a manual one replaced it)
-  const inFlight = useRef(false); // never send two opens at once: a 2nd open of a burn note would get 410
+  const started = useRef(false);
+  const inFlight = useRef(false); // a second open of a burn note would get 410
 
   const open = useCallback(async () => {
     if (geo.lat === null || geo.lng === null || inFlight.current) return;
@@ -72,8 +68,7 @@ export function NotePage() {
     };
   }, [checked, geo.status, geo.lat, geo.lng, id]);
 
-  // Non-burn notes open straight away (once), as soon as we know where I am.
-  // Burn notes start in "confirm" and only open when the reader taps "Read it now".
+  // Non-burn notes open straight away; burn notes wait for "Read it now".
   useEffect(() => {
     if (!checked || view.kind !== "opening" || started.current || geo.status !== "ok") return;
     void open();

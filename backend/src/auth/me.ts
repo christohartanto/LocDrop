@@ -1,5 +1,3 @@
-// OWNER: Vincent. A-3. Contract: api.md -> GET /me
-
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import type { Me } from "../shared/api-types";
 import { withAuth } from "../shared/auth";
@@ -14,7 +12,7 @@ export const handler = withAuth(async (_event, auth) => {
     new GetCommand({ TableName: config.tableName, Key: userKey(auth.username), ConsistentRead: true }),
   );
   const user = res.Item as UserItem | undefined;
-  // Valid token but the account is gone (e.g. local DB was reset): treat as logged out.
+  // Valid token, but the account no longer exists.
   if (!user) throw new HttpError(401, "UNAUTHENTICATED", "Account not found; please log in again");
 
   const me: Me = { username: user.username, activeNoteCount: user.activeNoteCount, maxActiveNotes: config.maxActiveNotes };

@@ -1,5 +1,3 @@
-// FE-10 (central error mapper): every ErrorCode from api.md → one friendly message.
-
 import { ApiError } from "./client";
 
 export function friendlyError(err: unknown): string {
@@ -27,8 +25,6 @@ export function friendlyError(err: unknown): string {
       return "Please log in again.";
     case "VALIDATION_ERROR":
       return err.message;
-    case "NOT_IMPLEMENTED":
-      return "This feature isn't built on the server yet.";
     case "NETWORK_ERROR":
       return "Can't reach the LocDrop server. Is it running?";
     default:

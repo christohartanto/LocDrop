@@ -1,13 +1,6 @@
-// SHARED (A-10). Turns live pop-ups back on after an AWS Academy Learner Lab session has been stopped.
-//
-// Why: while the lab is stopped, the lab's account-wide policy blocks everything, including the trigger
-// that feeds NotifyFn from the table's DynamoDB Stream. Lambda counts that as an unrecoverable error and
-// switches the trigger off. Starting the lab again does NOT switch it back on, so pop-ups silently stop.
-// This script switches it on again. After that, the trigger first catches up on changes made while it was
-// off (usually 1-5 minutes); pop-ups start arriving once it has.
-//
-// Usage (after Start Lab and fresh keys):  npm run lab:wake -- --learner-lab
-// The deploy script runs it automatically at the end.
+// While a Learner Lab is stopped, its account policy blocks NotifyFn's stream trigger and Lambda
+// switches the trigger off for good. This switches it back on (it then catches up for 1-5 min).
+// Usage: npm run lab:wake -- --learner-lab
 
 import { spawnSync } from "node:child_process";
 

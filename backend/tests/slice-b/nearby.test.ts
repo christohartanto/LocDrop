@@ -35,7 +35,7 @@ describe("GET /notes/nearby (B-1, B-2, B-3)", () => {
     const res = parse(await nearby(makeEvent({ token: reader.token, query: query(spot) })));
     expect(res.body.notes).toHaveLength(1);
     expect(res.body.notes[0]).toMatchObject({ id: inRange.id, lat: inRange.lat, lng: inRange.lng });
-    expect(JSON.stringify(res.body)).not.toContain(farAway.id); // positions are never sent for notes out of range
+    expect(JSON.stringify(res.body)).not.toContain(farAway.id);
   });
 
   it("anonymous notes have authorName null", async () => {

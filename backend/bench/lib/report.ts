@@ -1,5 +1,3 @@
-// SHARED (Phase 0a). Write benchmark CSVs and Markdown summaries to backend/bench/results/.
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";

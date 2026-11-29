@@ -1,6 +1,4 @@
-// OWNER: Vincent. A-9. WebSocket $connect: wss://.../?token=<login token>
-// A bad or missing token gets 401, which makes API Gateway refuse the connection.
-// The connection only starts getting pop-ups after its first "location" message.
+// 401 makes API Gateway refuse the connection.
 
 import { verifyToken } from "../shared/auth";
 import { saveConnection } from "./connections";

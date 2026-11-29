@@ -1,6 +1,3 @@
-// FE-5 + FE-6: write a note at my current location. Blocked when all N slots are used.
-// "Group only" picks one of my groups; only its members will see the note.
-
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
@@ -21,13 +18,13 @@ export function ComposePage() {
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [burnOnRead, setBurnOnRead] = useState(false);
-  const [groups, setGroups] = useState<Group[] | null>(null); // null = loading (or failed: then group notes are off)
+  const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupOnly, setGroupOnly] = useState(false);
   const [groupId, setGroupId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dropped, setDropped] = useState(false); // plays the pin-drop animation before leaving
-  const mounted = useRef(true); // if the user leaves during the animation, don't pull them back
+  const [dropped, setDropped] = useState(false);
+  const mounted = useRef(true); // don't navigate if the user left during the animation
   useEffect(() => {
     mounted.current = true;
     return () => {

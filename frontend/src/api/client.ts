@@ -1,6 +1,3 @@
-// Typed client for every endpoint in api.md. The server decides everything;
-// this file only sends requests and turns error bodies into ApiError.
-
 import { readStorage } from "../lib/storage";
 import type {
   AuthRequest,
@@ -30,7 +27,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Called on any 401, so the app can send the user back to login. */
 let onUnauthenticated: (() => void) | null = null;
 export function setUnauthenticatedHandler(fn: (() => void) | null) {
   onUnauthenticated = fn;

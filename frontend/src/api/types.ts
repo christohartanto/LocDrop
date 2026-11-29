@@ -1,4 +1,4 @@
-// Copied exactly from api.md (same as backend/src/shared/api-types.ts). Change api.md first (all three approve).
+// Mirrors api.md (and backend/src/shared/api-types.ts).
 export type Visibility = "public" | "group";
 export type NoteStatus = "active" | "consumed" | "recalled";
 
@@ -35,11 +35,10 @@ export interface MyNote {
 export interface NoteSummary {
   id: string;
   distanceM: number;         // integer metres from the caller
-  lat: number;               // where the note is (only notes in range are ever returned)
+  lat: number;
   lng: number;
   authorName: string | null; // null = anonymous
   visibility: Visibility;
-  groupName?: string;        // unused until groups are built
   burnOnRead: boolean;
   createdAt: string;
 }
@@ -51,9 +50,9 @@ export interface NoteDetail extends NoteSummary {
 
 export interface CreateGroupRequest { name: string }
 export interface JoinGroupRequest { joinCode: string }
-export interface Group { groupId: string; name: string; joinCode: string } // any member may share the code
+export interface Group { groupId: string; name: string; joinCode: string }
 export type CreateGroupResponse = Group;
-export interface GroupList { groups: Group[] }  // sorted by name
+export interface GroupList { groups: Group[] }
 
 export type ErrorCode =
   | "VALIDATION_ERROR"     // 400
@@ -65,7 +64,6 @@ export type ErrorCode =
   | "USERNAME_TAKEN"       // 409
   | "NOTE_LIMIT_REACHED"   // 409
   | "NOTE_GONE"            // 410
-  | "INTERNAL"             // 500
-  | "NOT_IMPLEMENTED";     // 501 (placeholder endpoints only)
+  | "INTERNAL";            // 500
 
 export interface ErrorBody { error: { code: ErrorCode; message: string } }

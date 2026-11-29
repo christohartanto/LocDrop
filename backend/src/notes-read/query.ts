@@ -1,6 +1,3 @@
-// OWNER: Wendy. B-1 + B-2. Finding notes near a location.
-// findNearbyByGeohash is what the API uses. findNearbyByScan exists only for the B-8 benchmark.
-
 import { QueryCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { config } from "../shared/config";
 import { ddb } from "../shared/db";
@@ -10,7 +7,6 @@ import type { NoteItem } from "../shared/model";
 
 export interface NearbyResult {
   items: { note: NoteItem; distanceM: number }[];
-  /** Items DynamoDB had to read (sum of ScannedCount): the cost of the lookup. */
   examined: number;
 }
 
@@ -43,7 +39,6 @@ async function queryCell(cell: string): Promise<{ notes: NoteItem[]; examined: n
   return { notes, examined };
 }
 
-/** B-1 + B-2: query the caller's geohash cell + 8 neighbours in parallel, then exact distance check. */
 export async function findNearbyByGeohash(lat: number, lng: number): Promise<NearbyResult> {
   const perCell = await Promise.all(cellsToSearch(lat, lng).map(queryCell));
   const notes = perCell.flatMap((c) => c.notes);
@@ -51,7 +46,7 @@ export async function findNearbyByGeohash(lat: number, lng: number): Promise<Nea
   return { items: filterAndSort(lat, lng, notes), examined };
 }
 
-/** BENCHMARK ONLY (B-8): read the whole table, then the same distance check. */
+// Benchmark only (B-8): full table scan, for comparison.
 export async function findNearbyByScan(lat: number, lng: number): Promise<NearbyResult> {
   const notes: NoteItem[] = [];
   let examined = 0;

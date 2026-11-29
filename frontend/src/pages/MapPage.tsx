@@ -1,7 +1,4 @@
-// FE-2 + FE-3 (redesigned): the live map. Shows where I am, my 100 m range, and the notes inside it.
-// Refreshes on load, when I move > 20 m, on demand, and every 15 s (every 60 s while live pop-ups are
-// connected: then new and gone notes arrive by themselves, FE-10).
-// The server decides what is "in range"; this screen only draws what it returns.
+// Refreshes on load, on moving > 20 m, on demand, and every 15 s (60 s while live pop-ups are connected).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -39,7 +36,6 @@ export function MapPage() {
   const location = useLocation();
   const focusId = (location.state as { focus?: string } | null)?.focus ?? null;
 
-  // live pop-ups: add new notes, drop gone ones, without waiting for the next refresh
   useLiveMessages((m) => {
     if (m.type === "note_nearby") {
       setNotes((prev) =>
@@ -67,14 +63,12 @@ export function MapPage() {
     }
   }, []);
 
-  // first load + whenever I move more than 20 m
   useEffect(() => {
     if (geo.status !== "ok" || geo.lat === null || geo.lng === null) return;
     const prev = lastPos.current;
     if (!prev || distanceM(prev.lat, prev.lng, geo.lat, geo.lng) > MOVE_M) void load(geo.lat, geo.lng);
   }, [geo.status, geo.lat, geo.lng, load]);
 
-  // every 15 s (60 s while live)
   const refreshMs = live.status === "live" ? REFRESH_LIVE_MS : REFRESH_MS;
   useEffect(() => {
     if (geo.status !== "ok" || geo.lat === null || geo.lng === null) return;
@@ -83,7 +77,6 @@ export function MapPage() {
     return () => window.clearInterval(id);
   }, [geo.status, geo.lat, geo.lng, load, refreshMs]);
 
-  // "See it" on a pop-up: select that pin once it's on the map
   useEffect(() => {
     if (focusId && notes?.some((n) => n.id === focusId)) {
       setSelectedId(focusId);
@@ -145,7 +138,6 @@ export function MapPage() {
 
       {ready && (
         <>
-          {/* status chip: how many notes are in range */}
           <div className="mapbar">
             <button className="chip chip--count" onClick={() => count > 0 && setListOpen((o) => !o)} aria-expanded={listOpen}>
               {notes === null ? (
@@ -200,7 +192,6 @@ export function MapPage() {
             </div>
           )}
 
-          {/* selected pin → preview card */}
           {selected && (
             <div className="mapcard" role="dialog" aria-label="Selected note">
               <div className="mapcard__row">
@@ -221,7 +212,6 @@ export function MapPage() {
             </div>
           )}
 
-          {/* list of everything in range */}
           {listOpen && notes && count > 0 && (
             <div className="sheet" role="dialog" aria-label="Notes in range">
               <div className="sheet__head">
