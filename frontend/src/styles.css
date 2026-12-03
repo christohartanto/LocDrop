@@ -37,6 +37,8 @@
 
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
+/* No sideways scrolling: the layout must keep the same width on every screen. */
+html, body { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--bg);
@@ -81,6 +83,15 @@ a:hover { text-decoration: underline; }
 .slots__dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .slots__dots span.on { background: var(--coral); }
 .slots.is-full { color: var(--coral-deep); border-color: var(--coral); }
+.slots__text { white-space: nowrap; }
+.topbar > * { flex: none; }
+@media (max-width: 400px) {
+  .slots__dots { display: none; }
+}
+@media (max-width: 350px) {
+  .logo { padding-right: 6px; }
+  .logo__name { display: none; }
+}
 
 .iconbtn {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
@@ -353,7 +364,7 @@ button.chip { cursor: pointer; }
 .toggle input:focus-visible + .toggle__track { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- My notes ---------- */
-.list--cards { display: grid; gap: 12px; }
+.list--cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .mynote { padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
 .mynote.is-done { opacity: 0.7; box-shadow: none; }
 .mynote__top { display: flex; align-items: center; justify-content: space-between; }
