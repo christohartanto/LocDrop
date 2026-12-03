@@ -9,7 +9,7 @@ export function Logo() {
       <span className="logo__pin" aria-hidden="true">
         <PinIcon size={18} />
       </span>
-      LocDrop
+      <span className="logo__name">LocDrop</span>
     </span>
   );
 }
@@ -25,7 +25,9 @@ export function SlotCounter() {
           <span key={i} className={i < me.activeNoteCount ? "on" : ""} />
         ))}
       </span>
-      {me.activeNoteCount} / {me.maxActiveNotes} notes
+      <span className="slots__text">
+        {me.activeNoteCount} / {me.maxActiveNotes} notes
+      </span>
     </span>
   );
 }
