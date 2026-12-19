@@ -151,12 +151,12 @@ export function GameMap(props: GameMapProps) {
         });
         const created = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([n.lng, n.lat]).addTo(m);
         pins.current.set(n.id, created);
+        el.innerHTML = pinHtml(n); // only once: rewriting it would restart the pin's animation
         marker = created;
       }
       const el = marker.getElement();
       el.className = `${pinClass(n, n.id === props.selectedId)} maplibregl-marker maplibregl-marker-anchor-bottom`;
       el.setAttribute("aria-label", pinLabel(n));
-      el.innerHTML = pinHtml(n);
     }
     for (const [id, marker] of pins.current) {
       if (!seen.has(id)) {
