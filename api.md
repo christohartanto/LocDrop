@@ -172,7 +172,7 @@ Only members can write group notes (`403 NOT_GROUP_MEMBER` otherwise), and only 
 | Server → phone | `{ "type": "note_gone", "id": string }` | A note near me that I may see was read (first-reader rule) or recalled. Remove it if it's in my list. Sent to the author too |
 
 - Messages never contain the note text: reading still goes through `POST /notes/{id}/open`.
-- Pop-ups are best effort. After a reconnect, call `GET /notes/nearby` to catch up on anything missed.
+- Pop-ups are best effort, so the app also calls `GET /notes/nearby` every 5 s and after a reconnect, and announces any new note it finds the same way.
 - Invalid messages, or other `action` values, are ignored. No reply is sent.
 
 ## Demo data (`npm run seed`, and the dev location panel)

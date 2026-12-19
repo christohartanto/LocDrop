@@ -1,84 +1,47 @@
-// Refreshes on load, on moving > 20 m, on demand, and every 15 s (60 s while live pop-ups are connected).
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { api } from "../api/client";
-import { friendlyError } from "../api/errors";
 import type { NoteSummary } from "../api/types";
 import { useSession } from "../auth/session";
 import { CrosshairIcon, ListIcon, RefreshIcon } from "../components/icons";
 import { Hint, InfoCard, Spinner } from "../components/ui";
 import { useGeolocation } from "../hooks/useGeolocation";
-import { useLive, useLiveMessages } from "../live/LiveProvider";
+import { useLive } from "../live/LiveProvider";
 import { formatDistance, timeAgo } from "../lib/format";
-import { distanceM } from "../lib/geo";
 import { GameMap } from "../map/GameMap";
 import { Radar } from "../map/Radar";
 
-const REFRESH_MS = 15_000;
-const REFRESH_LIVE_MS = 60_000;
-const MOVE_M = 20;
 const RADIUS_M = 100;
 
 export function MapPage() {
   const geo = useGeolocation();
   const navigate = useNavigate();
   const { username } = useSession();
-  const [notes, setNotes] = useState<NoteSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [useRadar, setUseRadar] = useState(false);
   const [recenter, setRecenter] = useState(0);
-  const lastPos = useRef<{ lat: number; lng: number } | null>(null);
+  const focused = useRef<string | null>(null);
   const live = useLive();
   const location = useLocation();
   const focusId = (location.state as { focus?: string } | null)?.focus ?? null;
 
-  useLiveMessages((m) => {
-    if (m.type === "note_nearby") {
-      setNotes((prev) =>
-        prev === null || prev.some((n) => n.id === m.note.id)
-          ? prev
-          : [...prev, m.note].sort((a, b) => a.distanceM - b.distanceM),
-      );
-    } else {
-      setNotes((prev) => (prev ? prev.filter((n) => n.id !== m.id) : prev));
-      setSelectedId((s) => (s === m.id ? null : s));
-    }
-  });
+  const { notes, error, refresh } = live;
 
-  const load = useCallback(async (lat: number, lng: number) => {
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function onRefresh() {
     setLoading(true);
-    try {
-      const res = await api.getNearby(lat, lng);
-      setNotes(res.notes);
-      setError(null);
-      lastPos.current = { lat, lng };
-    } catch (err) {
-      setError(friendlyError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await refresh();
+    setLoading(false);
+  }
 
+  // Once per "See it" tap, so later updates don't reselect a pin the user has closed.
   useEffect(() => {
-    if (geo.status !== "ok" || geo.lat === null || geo.lng === null) return;
-    const prev = lastPos.current;
-    if (!prev || distanceM(prev.lat, prev.lng, geo.lat, geo.lng) > MOVE_M) void load(geo.lat, geo.lng);
-  }, [geo.status, geo.lat, geo.lng, load]);
-
-  const refreshMs = live.status === "live" ? REFRESH_LIVE_MS : REFRESH_MS;
-  useEffect(() => {
-    if (geo.status !== "ok" || geo.lat === null || geo.lng === null) return;
-    const { lat, lng } = geo;
-    const id = window.setInterval(() => void load(lat, lng), refreshMs);
-    return () => window.clearInterval(id);
-  }, [geo.status, geo.lat, geo.lng, load, refreshMs]);
-
-  useEffect(() => {
-    if (focusId && notes?.some((n) => n.id === focusId)) {
+    if (focusId && focused.current !== location.key && notes?.some((n) => n.id === focusId)) {
+      focused.current = location.key;
       setSelectedId(focusId);
       setListOpen(false);
     }
@@ -164,7 +127,7 @@ export function MapPage() {
           <div className="mapfabs">
             <button
               className={`fab ${loading ? "is-spinning" : ""}`}
-              onClick={() => geo.lat !== null && geo.lng !== null && void load(geo.lat, geo.lng)}
+              onClick={() => void onRefresh()}
               aria-label="Refresh"
             >
               <RefreshIcon size={20} />
